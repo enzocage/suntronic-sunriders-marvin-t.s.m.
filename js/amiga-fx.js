@@ -50,6 +50,13 @@ export class AmigaFxRenderer {
       spin: 0.0,
       spinDir: 1,
     };
+
+    if (typeof Image !== 'undefined') {
+      this.brandLogo = new Image();
+      this.brandLogo.src = './assets/suntronic-logo.jpg';
+    } else {
+      this.brandLogo = null;
+    }
   }
 
   setMode(modeId) {
@@ -373,6 +380,22 @@ export class AmigaFxRenderer {
     }
   }
 
+  drawBrandLogo(ctx, w, h, feat, yRatio = 0.24, maxH = 66) {
+    const img = this.brandLogo;
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    const pulse = 1 + feat.bass * 0.065;
+    const drawH = Math.min(maxH, h * 0.34) * pulse;
+    const drawW = drawH * (img.naturalWidth / img.naturalHeight);
+    const x = (w - drawW) * 0.5;
+    const y = h * yRatio - drawH * 0.5;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(img, x, y, drawW, drawH);
+    ctx.restore();
+  }
+
   // 2. Copper Rasterbars + Sine Wave
   drawCopper(ctx, w, h, feat) {
     const bars = 7;
@@ -411,6 +434,8 @@ export class AmigaFxRenderer {
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+
+    this.drawBrandLogo(ctx, w, h, feat, 0.22, 64);
   }
 
   // 3. Amiga Sine-Scroller & 3D Starfield
@@ -470,6 +495,8 @@ export class AmigaFxRenderer {
       ctx.fillStyle = `hsl(${hue}, 92%, 64%)`;
       ctx.fillText(ch, x, y);
     }
+
+    this.drawBrandLogo(ctx, w, h, feat, 0.21, 58);
   }
 
   // 4. 360° Polar Paula Wave Halo

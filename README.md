@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/suntronic-logo.jpg" alt="SUNTRONIC — Originales Amiga 500 Chrome/Copper Logo (1988)" width="440" />
+</p>
+
 # 🎹 SunTronic Amiga 500 Paula 8364 & Motorola 68000 Synth Workstation
 
 [![Platform](https://img.shields.io/badge/Platform-Commodore%20Amiga%20500%20(OCS%2FECS)-0055AA?style=for-the-badge)](https://www.amiga.com)
@@ -455,7 +459,8 @@ flowchart LR
 | [js/visualizers.js](js/visualizers.js) | Quad-Scopes, 32-Band-Spektrum, Stereo CRT, Lissajous XY, Piano-Roll, Waterfall-Matrix & Register-Monitor |
 | [js/catalog-data.js](js/catalog-data.js) | Vollständiger Metadaten-Katalog aller 212 Module, MD5s, Instrumente & Storys |
 | [docs/68000-PAULA-ARCHITEKTUR.md](docs/68000-PAULA-ARCHITEKTUR.md) | Ausführliche Hardware-Referenz zu Amiga 500, MC68000 und MOS 8364 Paula |
-| `assets/hw/*.jpg` & `assets/ui/*.png` | 6 Hardware-Illustrationen + Live-Workstation-Vorschau |
+| `assets/suntronic-logo.jpg` & `assets/ui/*.png` | Originales 1988er SunTronic Chrome-/Kupfer-Logo + Live-Workstation-Vorschau |
+| `assets/hw/*.jpg` | 6 Hardware-Illustrationen (Amiga 500 Mainboard, MC68000, Silizium-Die, MOS 8364 Paula, Studio) |
 | [marvin&tsm.png](marvin%26tsm.png) | Originales Schwarzweiß-Archivporträt von Marvin the Sunrider & T.S.M. |
 | `scripts/build_catalog.py` | Analyseskript zur Extraktion von Hunks, Instrumenten, Längen & Duplikaten in `js/catalog-data.js` |
 | `scripts/export_all_mp3.mjs` / `export_mp3_worker.mjs` | Paralleler Batch-Exporter für alle **245 Subsongs** als 44.1 kHz 320 kbps SUPER-HD-MP3s |

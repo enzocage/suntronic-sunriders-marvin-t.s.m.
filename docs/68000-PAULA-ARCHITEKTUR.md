@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="../assets/suntronic-logo.jpg" alt="SUNTRONIC Original Amiga Logo" width="380" />
+</p>
+
 # 🧠 Technische Architektur-Dokumentation: Motorola MC68000 & MOS 8364 „Paula“
 
 > Tiefgehende Hardware-Referenz zum **Commodore Amiga 500** Sound- & CPU-Subsystem und zur Echtzeit-Softsynth-Engine **SunTronic** (1987–1992).

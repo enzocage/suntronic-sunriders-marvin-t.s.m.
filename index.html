@@ -35,7 +35,10 @@
                 <rect x="9" y="23" width="7" height="7"/><rect x="23" y="23" width="7" height="7"/>
               </g>
             </svg>
-            <span class="brand-title">SUNTRONIC</span>
+            <button type="button" class="brand-logo-plaque" data-hw-img="suntronicLogo" title="Original SunTronic Logo (1988) — Klicken für Vollbild">
+              <img src="./assets/suntronic-logo.jpg" alt="SUNTRONIC" />
+            </button>
+            <span class="brand-title sr-only">SUNTRONIC</span>
             <span class="brand-sub">AMIGA 68K SOFT-SYNTH &bull; PAULA 8364</span>
           </div>
 
@@ -180,7 +183,10 @@
           </button>
           <div class="duo-meta">
             <div class="duo-eyebrow">THE SUNRIDERS &bull; AMIGA 500 &bull; 1987–1992</div>
-            <strong class="duo-heading">Marvin &amp; T.S.M.</strong>
+            <div class="duo-title-row">
+              <strong class="duo-heading">Marvin &amp; T.S.M.</strong>
+              <img class="duo-logo-strip" src="./assets/suntronic-logo.jpg" alt="SunTronic" data-hw-img="suntronicLogo" title="Original SunTronic Logo (1988)" />
+            </div>
             <span class="duo-sub">SunTronic Sound-Archiv &bull; Original-Archivfoto</span>
             <div class="duo-actions">
               <button type="button" class="amiga-btn btn-xs" data-hw-img="marvinTsm">&#128269; Vollbild</button>
@@ -538,6 +544,17 @@
             <!-- TAB 5: SZENE, SUNRIDERS, MARVIN, TSM & DEMOS -->
             <div class="info-panel" id="info-panel-lore">
               <article class="lore-article">
+                <section class="lore-block lore-logo-showcase bevel-inset" data-hw-img="suntronicLogo" tabindex="0" role="button" title="Original SunTronic Logo (1988) in voller Größe öffnen">
+                  <div class="lore-logo-plaque">
+                    <img src="./assets/suntronic-logo.jpg" alt="SUNTRONIC Original Amiga 500 Logo" />
+                  </div>
+                  <div class="lore-logo-caption">
+                    <strong>SUNTRONIC SOUND SYSTEM &bull; ORIGINAL AMIGA LOGO (1988)</strong>
+                    <span>Chrom-/Kupfer-Emblem von <em>The Sunriders</em> — entwickelt für Holger Benls 68000-Softsynth &amp; T.S.M.s SunTronic-Kompositionen</span>
+                  </div>
+                  <span class="hw-zoom-pill">&#128269; Zoom</span>
+                </section>
+
                 <section class="lore-block lore-hero-portrait bevel-inset" id="lore-marvin-tsm-hero">
                   <figure class="lore-hero-figure" data-hw-img="marvinTsm" tabindex="0" role="button" title="Klicken für Vollbild-Ansicht">
                     <img src="./marvin%26tsm.png" alt="Marvin the Sunrider &amp; T.S.M. — The Sunriders Original-Archivfoto" />
@@ -965,6 +982,7 @@
   <!-- Drag & Drop Amiga Workbench Overlay -->
   <div class="drop-overlay" id="drop-overlay" hidden>
     <div class="drop-box bevel-panel">
+      <img class="drop-brand-logo" src="./assets/suntronic-logo.jpg" alt="SUNTRONIC" />
       <svg class="drop-disk-svg" viewBox="0 0 96 96" width="68" height="68" aria-hidden="true">
         <rect x="8" y="6" width="80" height="84" rx="4" fill="#0055aa" stroke="#0f172a" stroke-width="2.5"/>
         <rect x="26" y="6" width="44" height="28" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
@@ -984,7 +1002,10 @@
   <div class="modal-backdrop" id="shortcuts-modal" hidden>
     <div class="modal-window bevel-panel guru-frame" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
       <div class="modal-head">
-        <strong id="shortcuts-title">WORKBENCH TASTATURKÜRZEL</strong>
+        <span class="modal-head-brand">
+          <img class="modal-brand-logo" src="./assets/suntronic-logo.jpg" alt="SUNTRONIC" />
+          <strong id="shortcuts-title">WORKBENCH TASTATURKÜRZEL</strong>
+        </span>
         <button type="button" class="amiga-btn btn-xs" id="btn-shortcuts-close">&times;</button>
       </div>
       <div class="shortcuts-grid">
@@ -1012,7 +1033,10 @@
   <div class="modal-backdrop" id="cmd-palette-modal" hidden>
     <div class="modal-window bevel-panel cmd-palette-window" role="dialog" aria-modal="true" aria-label="Schnellstart Command Palette">
       <div class="modal-head">
-        <strong>&#8984; SUNTRONIC COMMAND PALETTE</strong>
+        <span class="modal-head-brand">
+          <img class="modal-brand-logo" src="./assets/suntronic-logo.jpg" alt="SUNTRONIC" />
+          <strong>&#8984; COMMAND PALETTE</strong>
+        </span>
         <button type="button" class="amiga-btn btn-xs" id="btn-cmd-close">&times;</button>
       </div>
       <input type="search" id="cmd-palette-input" class="amiga-input" placeholder="Track suchen, Theme, Visualisierer oder Aktion eingeben..." autocomplete="off" />

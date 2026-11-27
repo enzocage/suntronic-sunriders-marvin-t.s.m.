@@ -3326,3 +3326,191 @@ a.amiga-btn {
     height: 64px;
   }
 }
+
+/* ===== ORIGINAL SUNTRONIC CHROME/COPPER LOGO INTEGRATION ===== */
+.brand-badge {
+  align-items: center;
+}
+
+.brand-logo-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  margin: 0;
+  background: #000000;
+  border: 1px solid #d46b1e;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 215, 160, 0.25), 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.brand-logo-plaque:hover {
+  transform: translateY(-1px);
+  border-color: #ff9d3b;
+  box-shadow: 0 0 10px rgba(255, 138, 43, 0.45);
+}
+
+.brand-logo-plaque img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.duo-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.duo-logo-strip {
+  height: 20px;
+  width: auto;
+  padding: 2px 5px;
+  background: #000000;
+  border: 1px solid #d46b1e;
+  border-radius: 2px;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.sunriders-duo-banner.is-collapsed .duo-logo-strip {
+  display: none;
+}
+
+.lore-logo-showcase {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 12px;
+  background: linear-gradient(120deg, #04060c 0%, #101522 68%, rgba(212, 91, 0, 0.22) 100%);
+  border: 1px solid #d46b1e;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.lore-logo-showcase:hover {
+  border-color: #ff9d3b;
+  transform: translateY(-1px);
+}
+
+.lore-logo-plaque {
+  padding: 4px 10px;
+  background: #000000;
+  border: 1px solid rgba(255, 157, 59, 0.45);
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.lore-logo-plaque img {
+  height: 54px;
+  width: auto;
+  display: block;
+}
+
+.lore-logo-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-right: 54px;
+}
+
+.lore-logo-caption strong {
+  font-size: 11px;
+  letter-spacing: 0.7px;
+  color: #ffb057;
+}
+
+.lore-logo-caption span {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.hw-logo-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: linear-gradient(120deg, #04060c 0%, #111827 72%, rgba(0, 92, 197, 0.28) 100%);
+  border: 1px solid #d46b1e;
+  border-radius: 3px;
+  cursor: pointer;
+  position: relative;
+}
+
+.hw-logo-header img {
+  height: 40px;
+  width: auto;
+  padding: 3px 6px;
+  background: #000000;
+  border: 1px solid rgba(255, 157, 59, 0.45);
+  border-radius: 2px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.hw-logo-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 56px;
+}
+
+.hw-logo-header-copy strong {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  color: #ffb057;
+}
+
+.hw-logo-header-copy span {
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.drop-brand-logo {
+  display: block;
+  margin: 0 auto 10px;
+  height: 52px;
+  width: auto;
+  padding: 4px 10px;
+  background: #000000;
+  border: 1px solid #d46b1e;
+  border-radius: 3px;
+}
+
+.modal-head-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-brand-logo {
+  height: 20px;
+  width: auto;
+  padding: 2px 5px;
+  background: #000000;
+  border: 1px solid #d46b1e;
+  border-radius: 2px;
+  display: block;
+}
+
+@container info (max-width: 560px) {
+  .lore-logo-showcase,
+  .hw-logo-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lore-logo-caption,
+  .hw-logo-header-copy {
+    padding-right: 0;
+  }
+}

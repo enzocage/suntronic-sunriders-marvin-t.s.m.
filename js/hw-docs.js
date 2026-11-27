@@ -38,6 +38,11 @@ const HW_IMAGES = {
     title: 'Marvin the Sunrider & T.S.M. — The Sunriders',
     caption: 'Originales Schwarzweiß-Archivporträt von Marvin the Sunrider und T.S.M. (Felix Vincent Enzio Schmidt / Enzo Cage) — kreativer Kern hinter The Sunriders und dem SunTronic-Amiga-Musikarchiv (1987–1992).',
   },
+  suntronicLogo: {
+    src: './assets/suntronic-logo.jpg',
+    title: 'Original SunTronic Logo — The Sunriders (1988)',
+    caption: 'Authentisches Amiga-500-Chrome-/Kupfer-Logo des SunTronic-Soundsystems von The Sunriders (T.S.M., Holger Benl & Marvin the Sunrider, 1988).',
+  },
 };
 
 const PAL_CLOCK = 3546895;
@@ -78,6 +83,15 @@ export class SunTronicHwDocs {
   render() {
     this.container.innerHTML = `
       <div class="hw-docs-shell">
+        <div class="hw-logo-header bevel-inset" data-hw-img="suntronicLogo" tabindex="0" role="button" title="Original SunTronic Logo (1988) vergrößern">
+          <img src="./assets/suntronic-logo.jpg" alt="SUNTRONIC Original Amiga Logo" />
+          <div class="hw-logo-header-copy">
+            <strong>SUNTRONIC AMIGA 500 SOUND SYSTEM &bull; HARDWARE-ARCHITEKTUR</strong>
+            <span>Die technische Basis hinter The Sunriders &bull; Motorola MC68000 + MOS 8364 Paula</span>
+          </div>
+          <span class="hw-zoom-pill">&#128269; Logo</span>
+        </div>
+
         <nav class="hw-doc-nav" aria-label="Hardware-Kapitel">
           <button type="button" class="amiga-btn btn-xs" data-hw-jump="sec-hw-overview">1. Amiga 500 Bus</button>
           <button type="button" class="amiga-btn btn-xs" data-hw-jump="sec-hw-68k">2. MC68000 CPU</button>
