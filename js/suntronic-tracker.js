@@ -408,3 +408,99 @@ export function encodeEditedSunTronicModule(originalBuffer, trackerModel) {
 
   return outBuf.buffer;
 }
+
+function writeMidiVlq(val) {
+  let v = Math.max(0, val | 0);
+  const bytes = [v & 0x7f];
+  v >>>= 7;
+  while (v > 0) {
+    bytes.unshift((v & 0x7f) | 0x80);
+    v >>>= 7;
+  }
+  return bytes;
+}
+
+function buildMidiTrackChunk(events) {
+  const bytes = [];
+  for (const ev of events) {
+    bytes.push(...writeMidiVlq(ev.delta), ...ev.data);
+  }
+  const out = new Uint8Array(8 + bytes.length);
+  out.set([0x4d, 0x54, 0x72, 0x6b], 0); // "MTrk"
+  writeU32(out, 4, bytes.length);
+  out.set(bytes, 8);
+  return out;
+}
+
+export function exportTrackerToMidi(trackerModel, _title = 'SunTronic') {
+  if (!trackerModel || !Array.isArray(trackerModel.patterns) || trackerModel.patterns.length === 0) {
+    throw new Error('Kein Tracker-Pattern für MIDI-Export geladen.');
+  }
+
+  const ppq = 96;
+  const ticksPerRow = 24; // 16th-note step grid at 120 BPM equivalent
+  const channelTracks = [[], [], [], []];
+  const lastTime = [0, 0, 0, 0];
+  const activeNote = [-1, -1, -1, -1];
+  let globalStep = 0;
+
+  for (const pat of trackerModel.patterns) {
+    const rowsPerPat = 16;
+    for (let row = 0; row < rowsPerPat; row++) {
+      const absTick = globalStep * ticksPerRow;
+      for (let ch = 0; ch < 4; ch++) {
+        const ptr = pat.ptrs[ch];
+        const tr = trackerModel.tracks[ptr];
+        const cell = tr?.rows?.[row];
+        if (!cell || cell.noteRaw === undefined || cell.noteRaw === null || cell.noteRaw < 0) continue;
+
+        const midiNote = Math.max(24, Math.min(108, cell.noteRaw + 24 + (pat.trans?.[ch] || 0)));
+        const midiCh = ch & 0x0f;
+
+        if (activeNote[ch] >= 0) {
+          channelTracks[ch].push({
+            delta: absTick - lastTime[ch],
+            data: [0x80 | midiCh, activeNote[ch], 0],
+          });
+          lastTime[ch] = absTick;
+        }
+        channelTracks[ch].push({
+          delta: absTick - lastTime[ch],
+          data: [0x90 | midiCh, midiNote, 104],
+        });
+        lastTime[ch] = absTick;
+        activeNote[ch] = midiNote;
+      }
+      globalStep++;
+    }
+  }
+
+  const endTick = globalStep * ticksPerRow;
+  for (let ch = 0; ch < 4; ch++) {
+    if (activeNote[ch] >= 0) {
+      channelTracks[ch].push({
+        delta: Math.max(0, endTick - lastTime[ch]),
+        data: [0x80 | ch, activeNote[ch], 0],
+      });
+    }
+    channelTracks[ch].push({ delta: 0, data: [0xff, 0x2f, 0x00] });
+  }
+
+  // Tempo conductor track (500,000 us = 120 BPM)
+  const tempoTrack = [
+    { delta: 0, data: [0xff, 0x51, 0x03, 0x07, 0xa1, 0x20] },
+    { delta: 0, data: [0xff, 0x2f, 0x00] },
+  ];
+
+  const chunks = [buildMidiTrackChunk(tempoTrack), ...channelTracks.map(buildMidiTrackChunk)];
+  const totalTrackBytes = chunks.reduce((sum, c) => sum + c.length, 0);
+  const out = new Uint8Array(14 + totalTrackBytes);
+  // MThd header: format 1, 5 tracks, 96 PPQ
+  out.set([0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x01, 0x00, 0x05, (ppq >> 8) & 0xff, ppq & 0xff], 0);
+  let pos = 14;
+  for (const ch of chunks) {
+    out.set(ch, pos);
+    pos += ch.length;
+  }
+  return out;
+}

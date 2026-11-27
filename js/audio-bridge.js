@@ -87,9 +87,16 @@ export class AudioBridge {
     this._speedScale = 1.0;
     this._pitchTranspose = 0;
     this._panSwap = false;
+    this._eq = [3.5, -1.5, 3.2];
+    this._reverbWet = 0.13;
+    this._monoMix = false;
+    this._channelGains = [1.0, 1.0, 1.0, 1.0];
     this._loopA = null;
     this._loopB = null;
     this._mutes = [false, false, false, false];
+    this._recDest = null;
+    this._recorder = null;
+    this._recChunks = [];
   }
 
   async init() {
@@ -148,6 +155,14 @@ export class AudioBridge {
       };
 
       node.connect(ctx.destination);
+      if (typeof ctx.createMediaStreamDestination === 'function') {
+        try {
+          this._recDest = ctx.createMediaStreamDestination();
+          node.connect(this._recDest);
+        } catch {
+          this._recDest = null;
+        }
+      }
       if (ctx.state === 'suspended') {
         await ctx.resume();
       }
@@ -271,6 +286,72 @@ export class AudioBridge {
     this.node?.port.postMessage({ type: 'setPanSwap', enabled: this._panSwap });
   }
 
+  setEq(lowDb, midDb, highDb) {
+    this._eq = [Number(lowDb) || 0, Number(midDb) || 0, Number(highDb) || 0];
+    this.node?.port.postMessage({
+      type: 'setEq',
+      lowDb: this._eq[0],
+      midDb: this._eq[1],
+      highDb: this._eq[2],
+    });
+  }
+
+  setReverbWet(wet) {
+    const w = Number(wet);
+    this._reverbWet = Number.isFinite(w) ? Math.max(0, Math.min(0.45, w)) : 0.13;
+    this.node?.port.postMessage({ type: 'setReverbWet', wet: this._reverbWet });
+  }
+
+  setChannelGain(chIdx, gain) {
+    const g = Number(gain);
+    if (chIdx >= 0 && chIdx < 4 && Number.isFinite(g)) {
+      this._channelGains[chIdx] = Math.max(0, Math.min(1.5, g));
+      this.node?.port.postMessage({ type: 'setChannelGain', channel: chIdx, gain: this._channelGains[chIdx] });
+    }
+  }
+
+  setMonoMix(enabled) {
+    this._monoMix = Boolean(enabled);
+    this.node?.port.postMessage({ type: 'setMonoMix', enabled: this._monoMix });
+  }
+
+  canRecordLive() {
+    return typeof window !== 'undefined' && typeof window.MediaRecorder === 'function';
+  }
+
+  async startRecording() {
+    await this._ensureActive();
+    if (!this._recDest || typeof window.MediaRecorder !== 'function') {
+      throw new Error('Live-Audio-Aufnahme wird von diesem Browser nicht unterstützt.');
+    }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((m) =>
+      MediaRecorder.isTypeSupported(m)
+    );
+    this._recChunks = [];
+    const rec = mime ? new MediaRecorder(this._recDest.stream, { mimeType: mime }) : new MediaRecorder(this._recDest.stream);
+    rec.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) this._recChunks.push(ev.data);
+    };
+    rec.start(250);
+    this._recorder = rec;
+    return mime || 'audio/webm';
+  }
+
+  async stopRecording() {
+    const rec = this._recorder;
+    if (!rec) return null;
+    this._recorder = null;
+    if (rec.state === 'inactive') {
+      return new Blob(this._recChunks, { type: rec.mimeType || 'audio/webm' });
+    }
+    return new Promise((resolve) => {
+      rec.onstop = () => {
+        resolve(new Blob(this._recChunks, { type: rec.mimeType || 'audio/webm' }));
+      };
+      rec.stop();
+    });
+  }
+
   setAbLoop(loopA, loopB) {
     this._loopA = loopA;
     this._loopB = loopB;
@@ -321,9 +402,15 @@ export class AudioBridge {
       paula.setSpeedScale(this._speedScale);
       paula.setPitchTranspose(this._pitchTranspose);
       paula.setPanSwap(this._panSwap);
+      paula.setEq(this._eq[0], this._eq[1], this._eq[2]);
+      paula.setReverbWet(this._reverbWet);
+      paula.setMonoMix(this._monoMix);
     }
+    const soloCh = typeof options.soloChannel === 'number' ? options.soloChannel : -1;
     for (let i = 0; i < 4; i++) {
-      paula.setChannelMute(i, this._mutes[i]);
+      const muted = soloCh >= 0 ? i !== soloCh : this._mutes[i];
+      paula.setChannelMute(i, muted);
+      if (!options.batch) paula.setChannelGain(i, this._channelGains[i]);
     }
 
     const modCopy =

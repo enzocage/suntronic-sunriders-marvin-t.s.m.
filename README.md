@@ -8,7 +8,13 @@
 [![Dependencies](https://img.shields.io/badge/Runtime%20Deps-Zero%20(Vanilla%20ESM%20%2B%20AudioWorklet)-334155?style=for-the-badge)](#systemarchitektur--dateistruktur)
 
 > **Native Motorola-68000- & MOS-8364-„Paula“-Web-Workstation für das komplette SunTronic-Musikarchiv von *The Sunriders* (*T.S.M.*, *Holger Benl*, *Marvin the Sunrider* & *OKS Import Division*, 1987–1992).**
+> 📚 **Bebilderte Hardware-Architektur-Doku (68000 & Paula 8364):** [docs/68000-PAULA-ARCHITEKTUR.md](docs/68000-PAULA-ARCHITEKTUR.md) (sowie direkt im App-Tab `📚 68k & Paula`).
 > Spielt alle **212 originalen AmigaDOS-Hunk-Assembler-Module** (**245 Subsongs**, ca. **270,7 Minuten** / 4,5 Stunden Laufzeit) samt **160 externer 8-Bit-PCM-Samples** direkt im Browser — wahlweise im **SUPER HD 48 kHz Mastering-Modus (Default)** oder als originalgetreue **Amiga 500 Paula (3,54 MHz PAL / NTSC + A500-LED-Filter)** — inklusive **Live-68k-Disassembler**, **SunTronic-Tracker & Binary-Re-Encoder mit Edit/Save**, **4 Echtzeit-Visualisierern** und **20 Retro-Synthesizer-UX-Funktionen**.
+
+<p align="center">
+  <img src="./marvin%26tsm.png" alt="Marvin the Sunrider & T.S.M. (Felix Vincent Enzio Schmidt / Enzo Cage) — The Sunriders" width="420" /><br/>
+  <em>Marvin the Sunrider &amp; T.S.M. (Felix Vincent Enzio Schmidt / Enzo Cage) — The Sunriders (Original-Archivfoto)</em>
+</p>
 
 ---
 

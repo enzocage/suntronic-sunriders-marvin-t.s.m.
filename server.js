@@ -6,11 +6,14 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const zlib = require('node:zlib');
+const { spawn, spawnSync } = require('node:child_process');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8088;
 const ROOT = path.resolve(__dirname);
+const STARTED_AT = Date.now();
+const FFMPEG_AVAILABLE = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
 
 const TUNES_REL = path.join('SUNTronicTunes-20261127T164806Z-1-001', 'SUNTronicTunes');
 const TUNES_DIR = path.join(ROOT, TUNES_REL);
@@ -184,6 +187,24 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (reqUrl.pathname === '/api/health') {
+    const files = scanDirectory(TUNES_DIR);
+    const instr = scanDirectory(INSTR_DIR);
+    const body = JSON.stringify({
+      ok: true,
+      uptimeSec: Math.round((Date.now() - STARTED_AT) / 1000),
+      modulesCount: files.length,
+      instrCount: instr.length,
+      ffmpegAvailable: FFMPEG_AVAILABLE,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+    return;
+  }
+
   if (reqUrl.pathname === '/api/scan') {
     try {
       const files = scanDirectory(TUNES_DIR);
@@ -221,10 +242,39 @@ const server = http.createServer((req, res) => {
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
+
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+      res.end();
+      return;
+    }
+
+    const acceptGzip = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+    const compressible = ['.html', '.css', '.js', '.mjs', '.json', '.svg'].includes(ext);
+
+    if (acceptGzip && compressible && stat.size > 1024 && req.method !== 'HEAD') {
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Encoding': 'gzip',
+        Vary: 'Accept-Encoding',
+        ETag: etag,
+        'Cache-Control': 'no-cache',
+      });
+      const gz = zlib.createGzip({ level: 6 });
+      const stream = fs.createReadStream(filePath);
+      stream.on('error', () => {
+        if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end();
+      });
+      stream.pipe(gz).pipe(res);
+      return;
+    }
 
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': stat.size,
+      ETag: etag,
       'Cache-Control': 'no-cache',
     });
 

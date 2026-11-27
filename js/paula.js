@@ -68,6 +68,13 @@ export class PaulaEngine {
     this.clippedFrames = 0;
     this.lastLoopJumpAtTicks = -999;
 
+    this.eqLowDb = 3.5;
+    this.eqMidDb = -1.5;
+    this.eqHighDb = 3.2;
+    this.reverbWet = 0.13;
+    this.monoMix = false;
+    this.channelGains = [1.0, 1.0, 1.0, 1.0];
+
     this.channels = Array.from({ length: 4 }, () => ({
       nextLoc: 0,
       nextLen: 1,
@@ -412,6 +419,34 @@ export class PaulaEngine {
 
   setPanSwap(enabled) {
     this.panSwap = Boolean(enabled);
+  }
+
+  setEq(lowDb, midDb, highDb) {
+    const cl = (v, def) => (Number.isFinite(Number(v)) ? Math.max(-12, Math.min(12, Number(v))) : def);
+    this.eqLowDb = cl(lowDb, this.eqLowDb);
+    this.eqMidDb = cl(midDb, this.eqMidDb);
+    this.eqHighDb = cl(highDb, this.eqHighDb);
+    this.eqLow = this._calcShelfBiquad(85, this.eqLowDb, 0.7, false);
+    this.eqMid = this._calcPeakBiquad(380, this.eqMidDb, 1.1);
+    this.eqHigh = this._calcShelfBiquad(8500, this.eqHighDb, 0.7, true);
+  }
+
+  setReverbWet(wet) {
+    const w = Number(wet);
+    if (Number.isFinite(w)) {
+      this.reverbWet = Math.max(0, Math.min(0.45, w));
+    }
+  }
+
+  setChannelGain(chIdx, gain) {
+    const g = Number(gain);
+    if (chIdx >= 0 && chIdx < 4 && Number.isFinite(g)) {
+      this.channelGains[chIdx] = Math.max(0, Math.min(1.5, g));
+    }
+  }
+
+  setMonoMix(enabled) {
+    this.monoMix = Boolean(enabled);
   }
 
   setAbLoop(aSec, bSec) {
@@ -814,7 +849,8 @@ export class PaulaEngine {
         }
         ch.lastSample = scaled;
 
-        const audioOut = ch.muted ? 0 : scaled;
+        const chGain = this.channelGains[i] ?? 1.0;
+        const audioOut = ch.muted ? 0 : scaled * chGain;
 
         if ((ch.waveDecim++ & 1) === 0) {
           ch.waveRing[ch.waveIdx] = audioOut;
@@ -978,8 +1014,10 @@ export class PaulaEngine {
           wetR = delAR - vAR * 0.5;
           apIdxR[a] = idxAR + 1 >= bufAR.length ? 0 : idxAR + 1;
         }
-        sL = sL * 0.94 + wetL * 0.13;
-        sR = sR * 0.94 + wetR * 0.13;
+        const revWet = this.reverbWet;
+        const revDry = 1.0 - revWet * 0.45;
+        sL = sL * revDry + wetL * revWet;
+        sR = sR * revDry + wetR * revWet;
 
         // 6. Transparent Soft-Knee Bus Limiter
         const peakIn = Math.max(Math.abs(sL), Math.abs(sR));
@@ -994,6 +1032,12 @@ export class PaulaEngine {
       // Click-free crossfade between Authentic Paula and SUPER HD
       let outL = paulaL * (1 - superMix) + superL * superMix;
       let outR = paulaR * (1 - superMix) + superR * superMix;
+
+      if (this.monoMix) {
+        const mono = 0.5 * (outL + outR);
+        outL = mono;
+        outR = mono;
+      }
 
       const absL = Math.abs(outL);
       const absR = Math.abs(outR);

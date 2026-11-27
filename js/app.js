@@ -1,13 +1,17 @@
 import { SUNTRONIC_CATALOG } from './catalog-data.js';
 import { AudioBridge } from './audio-bridge.js';
-import { SunTronicVisualizer, drawMiniWave } from './visualizers.js';
+import { SunTronicVisualizer, drawMiniWave, AMIGA_FX_LIST } from './visualizers.js';
 import { disassembleModule } from './m68k-disasm.js';
 import { SunTronicUxExtras } from './ux-extras.js';
+import { SunTronicLayoutResizer } from './layout-resizer.js';
+import { SunTronicProFeatures } from './pro-features.js';
+import { SunTronicHwDocs } from './hw-docs.js';
 import {
   NOTE_NAMES,
   EFFECT_DEFS,
   decodeSunTronicTracker,
   encodeEditedSunTronicModule,
+  exportTrackerToMidi,
   formatInstrumentCode,
   formatEffectShort,
 } from './suntronic-tracker.js';
@@ -129,6 +133,9 @@ class SunTronicApp {
     this.trackerSelectedCell = { row: 0, ch: 0 };
     this.trackerPlayingRow = -1;
     this.trackerPlayingPat = -1;
+    this.trackerUndoStack = [];
+    this.trackerRedoStack = [];
+    this.asmQuickFilter = '';
 
     this.synthCardRefs = [];
     this.sampleCardRefs = [];
@@ -150,6 +157,9 @@ class SunTronicApp {
     if (this.currentSong) {
       this.ux.onTrackSelected(this.currentSong);
     }
+    this.layout = new SunTronicLayoutResizer(this);
+    this.pro = new SunTronicProFeatures(this);
+    this.hwDocs = new SunTronicHwDocs(this);
   }
 
   rebuildSongIndex() {
@@ -236,8 +246,14 @@ class SunTronicApp {
         quad: document.getElementById('viz-view-quad'),
         stereo: document.getElementById('viz-view-stereo'),
         piano: document.getElementById('viz-view-piano'),
+        amigafx: document.getElementById('viz-view-amigafx'),
         registers: document.getElementById('viz-view-registers')
       },
+      fxSelectorBar: document.getElementById('fx-selector-bar'),
+      btnFxPrev: document.getElementById('btn-fx-prev'),
+      btnFxNext: document.getElementById('btn-fx-next'),
+      btnFxAuto: document.getElementById('btn-fx-auto'),
+      fxModeCaption: document.getElementById('fx-mode-caption'),
       scopeHeads: [...document.querySelectorAll('.scope-head[data-ch-mute]')],
       scopeCards: [0, 1, 2, 3].map((i) => document.querySelector(`.scope-card[data-ch="${i}"]`)),
 
@@ -248,7 +264,8 @@ class SunTronicApp {
         assembler: document.getElementById('info-panel-assembler'),
         background: document.getElementById('info-panel-background'),
         lore: document.getElementById('info-panel-lore'),
-        studio: document.getElementById('info-panel-studio')
+        studio: document.getElementById('info-panel-studio'),
+        hwdocs: document.getElementById('info-panel-hwdocs')
       },
       instrSummary: document.getElementById('instr-summary'),
       instrSynthsSection: document.getElementById('instr-synths-section'),
@@ -260,10 +277,15 @@ class SunTronicApp {
       trackerPatReadout: document.getElementById('tracker-pat-readout'),
       chkTrackerFollow: document.getElementById('chk-tracker-follow'),
       btnTrackerEdit: document.getElementById('btn-tracker-edit'),
+      btnTrackerUndo: document.getElementById('btn-tracker-undo'),
+      btnTrackerRedo: document.getElementById('btn-tracker-redo'),
+      btnPatTrDown: document.getElementById('btn-pat-tr-down'),
+      btnPatTrUp: document.getElementById('btn-pat-tr-up'),
       btnTrackerApply: document.getElementById('btn-tracker-apply'),
       inputSaveName: document.getElementById('input-save-name'),
       btnTrackerSave: document.getElementById('btn-tracker-save'),
       btnTrackerDownload: document.getElementById('btn-tracker-download'),
+      btnTrackerMidi: document.getElementById('btn-tracker-midi'),
       btnTrackerReset: document.getElementById('btn-tracker-reset'),
       trackerTransBar: document.getElementById('tracker-trans-bar'),
       trackerEditorBar: document.getElementById('tracker-editor-bar'),
@@ -277,8 +299,11 @@ class SunTronicApp {
       trackerTbody: document.getElementById('tracker-tbody'),
 
       asmSections: document.getElementById('asm-sections'),
+      asmQuickFilters: document.getElementById('asm-quick-filters'),
       asmSearch: document.getElementById('asm-search'),
       btnAsmCopy: document.getElementById('btn-asm-copy'),
+      btnAsmDownload: document.getElementById('btn-asm-download'),
+      bpmReadout: document.getElementById('bpm-readout'),
       asmListing: document.getElementById('asm-listing')
     };
   }
@@ -398,9 +423,14 @@ class SunTronicApp {
     this.el.btnPatPrev?.addEventListener('click', () => this.stepTrackerPattern(-1));
     this.el.btnPatNext?.addEventListener('click', () => this.stepTrackerPattern(1));
     this.el.btnTrackerEdit?.addEventListener('click', () => this.toggleTrackerEditMode());
+    this.el.btnTrackerUndo?.addEventListener('click', () => this.undoTracker());
+    this.el.btnTrackerRedo?.addEventListener('click', () => this.redoTracker());
+    this.el.btnPatTrDown?.addEventListener('click', () => this.transposeCurrentPattern(-1));
+    this.el.btnPatTrUp?.addEventListener('click', () => this.transposeCurrentPattern(1));
     this.el.btnTrackerApply?.addEventListener('click', () => this.applyTrackerLive());
     this.el.btnTrackerSave?.addEventListener('click', () => this.saveEditedModuleToServer());
     this.el.btnTrackerDownload?.addEventListener('click', () => this.downloadEditedModule());
+    this.el.btnTrackerMidi?.addEventListener('click', () => this.exportCurrentTrackerMidi());
     this.el.btnTrackerReset?.addEventListener('click', () => this.resetTrackerEdits());
     this.el.btnCellSet?.addEventListener('click', () => this.applyCellEditorValues());
     this.el.btnCellClear?.addEventListener('click', () => this.clearSelectedTrackerCell());
@@ -418,7 +448,17 @@ class SunTronicApp {
       this.asmQuery = e.target.value.trim().toLowerCase();
       this.renderAssemblerListing();
     });
+    this.el.asmQuickFilters?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-asm-q]');
+      if (!btn) return;
+      this.asmQuickFilter = btn.dataset.asmQ || '';
+      for (const b of this.el.asmQuickFilters.querySelectorAll('[data-asm-q]')) {
+        b.classList.toggle('active', b === btn);
+      }
+      this.renderAssemblerListing();
+    });
     this.el.btnAsmCopy?.addEventListener('click', () => this.copyAssemblerToClipboard());
+    this.el.btnAsmDownload?.addEventListener('click', () => this.downloadAssemblerFile());
 
     // Search, Filter & Sort
     this.el.searchInput.addEventListener('input', (e) => {
@@ -492,9 +532,38 @@ class SunTronicApp {
           view.classList.toggle('active', k === mode);
         }
         this.visualizer.setMode(mode);
+        this.layout?.syncCanvasSizes();
         this.visualizer.render(this.visualizer.lastTelemetry);
       });
     }
+
+    // 10 Amiga FX Visualizations toolbar
+    if (this.el.fxSelectorBar) {
+      this.el.fxSelectorBar.innerHTML = AMIGA_FX_LIST.map(
+        (m, idx) =>
+          `<button type="button" class="amiga-btn btn-xs fx-pill${idx === 0 ? ' active' : ''}" data-fx-id="${m.id}" title="${m.name}">${m.short}</button>`
+      ).join('');
+      this.el.fxSelectorBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-fx-id]');
+        if (!btn) return;
+        this.setAmigaFxMode(btn.dataset.fxId);
+      });
+    }
+    this.el.btnFxPrev?.addEventListener('click', () => {
+      this.visualizer.amigaFx.nextMode(-1);
+    });
+    this.el.btnFxNext?.addEventListener('click', () => {
+      this.visualizer.amigaFx.nextMode(1);
+    });
+    this.el.btnFxAuto?.addEventListener('click', () => {
+      const next = !this.visualizer.amigaFx.autoCycle;
+      this.visualizer.amigaFx.setAutoCycle(next);
+      this.el.btnFxAuto.classList.toggle('on', next);
+      this.el.btnFxAuto.setAttribute('aria-pressed', String(next));
+      this.showBanner(next ? 'Amiga FX Auto-Cycle: Alle 10s' : 'Amiga FX Auto-Cycle aus');
+    });
+    this.visualizer.amigaFx.onModeChanged = (id) => this.syncAmigaFxUi(id);
+    this.syncAmigaFxUi(this.visualizer.amigaFx.mode);
 
     // Channel Mute (click) & Solo (dblclick)
     for (const head of this.el.scopeHeads) {
@@ -540,6 +609,12 @@ class SunTronicApp {
         this.el.btnLedFilter.click();
       } else if (e.key === 'u' || e.key === 'U') {
         this.toggleSuperMode();
+      } else if (e.key === 'v' || e.key === 'V') {
+        if (this.visualizer.mode !== 'amigafx') {
+          document.querySelector('[data-viz-mode="amigafx"]')?.click();
+        } else {
+          this.visualizer.amigaFx.nextMode(1);
+        }
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
         this.seekByDelta(5);
@@ -549,6 +624,13 @@ class SunTronicApp {
       } else if ((e.code === 'Delete' || e.code === 'Backspace') && this.activeInfoTab === 'tracker' && this.trackerEditMode) {
         e.preventDefault();
         this.clearSelectedTrackerCell();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && this.activeInfoTab === 'tracker' && this.trackerEditMode) {
+        e.preventDefault();
+        if (e.shiftKey) this.redoTracker();
+        else this.undoTracker();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && this.activeInfoTab === 'tracker' && this.trackerEditMode) {
+        e.preventDefault();
+        this.redoTracker();
       }
     });
   }
@@ -566,6 +648,11 @@ class SunTronicApp {
           this.updateTimerDisplay(hz);
         }
         this.updateHardwareLeds(t);
+        if (this.el.bpmReadout) {
+          const speed = this.trackerModel?.tracks?.[this.trackerModel.patterns?.[0]?.ptrs?.[0]]?.speed || 6;
+          const bpmEst = Math.max(45, Math.min(260, Math.round((hz / Math.max(2, speed)) * 15)));
+          this.el.bpmReadout.textContent = `${bpmEst} BPM`;
+        }
         this.ux?.onTelemetry(t);
 
         const now = performance.now();
@@ -684,6 +771,7 @@ class SunTronicApp {
     }
     this.audioInitialized = true;
     this.ux?.applyAudioSettings();
+    this.pro?.applyAudioSettings();
   }
 
   async scanServerForAdditions() {
@@ -865,7 +953,10 @@ class SunTronicApp {
 
   getFilteredAndSortedSongs() {
     const list = this.songs.filter(
-      (s) => this.matchesFilter(s, this.filter) && this.matchesSearch(s, this.searchQuery)
+      (s) =>
+        this.matchesFilter(s, this.filter) &&
+        this.matchesSearch(s, this.searchQuery) &&
+        (this.pro ? this.pro.matchesActiveCollection(s) : true)
     );
 
     const mul = this.sortDir === 'asc' ? 1 : -1;
@@ -984,6 +1075,8 @@ class SunTronicApp {
     this.renderPlaylist();
     this.renderInstrumentInspector(song);
     this.renderBackgroundTab(song);
+    this.visualizer.amigaFx?.setTrackInfo(song);
+    this.pro?.renderCues();
     this.ux?.onTrackSelected(song);
     this.fetchModuleBytes(song)
       .then((buf) => {
@@ -1096,6 +1189,8 @@ class SunTronicApp {
       this.bridge.play();
       this.isPlaying = true;
       this.isPaused = false;
+      this.visualizer.setPlayingState(true);
+      this.visualizer.amigaFx?.setTrackInfo(song);
 
       this.updateTransportUi();
       this.updateLcd(song);
@@ -1105,6 +1200,9 @@ class SunTronicApp {
       this.loadCodeAndTracker(modBuf, subsong);
       this.scrollActiveRowIntoView();
       this.ux?.onTrackStart(song, subsong);
+      this.pro?.applyAudioSettings();
+      this.pro?.renderCues();
+      this.preloadNextTrack();
       this.showBanner(`Spielt: ${song.title || song.filename}`);
     } catch (err) {
       console.error('Fehler beim Laden:', err);
@@ -1147,6 +1245,7 @@ class SunTronicApp {
       this.bridge.pause();
       this.isPaused = true;
     }
+    this.visualizer.setPlayingState(this.isPlaying && !this.isPaused);
     this.updateTransportUi();
     this.updateLcd(this.currentSong);
     this.renderPlaylist();
@@ -1159,8 +1258,10 @@ class SunTronicApp {
     }
     this.isPlaying = false;
     this.isPaused = false;
+    this.visualizer.setPlayingState(false);
     this.elapsedSec = 0;
     this.visualizer.reset();
+    if (this.el.bpmReadout) this.el.bpmReadout.textContent = '--- BPM';
     this.updateTransportUi();
     this.updateLcd(this.currentSong);
     this.renderPlaylist();
@@ -1240,6 +1341,24 @@ class SunTronicApp {
     this.el.btnPlay.classList.toggle('active', active);
   }
 
+  setAmigaFxMode(modeId) {
+    this.visualizer.amigaFx.setMode(modeId);
+    this.syncAmigaFxUi(this.visualizer.amigaFx.mode);
+    this.visualizer.render(this.visualizer.lastTelemetry);
+  }
+
+  syncAmigaFxUi(activeId) {
+    if (this.el.fxSelectorBar) {
+      for (const btn of this.el.fxSelectorBar.querySelectorAll('[data-fx-id]')) {
+        btn.classList.toggle('active', btn.dataset.fxId === activeId);
+      }
+    }
+    if (this.el.fxModeCaption) {
+      const meta = AMIGA_FX_LIST.find((m) => m.id === activeId);
+      this.el.fxModeCaption.textContent = meta ? meta.name : '';
+    }
+  }
+
   getCurrentSubsongInfo() {
     if (!this.currentSong?.subsongs?.length) return null;
     return this.currentSong.subsongs[this.currentSubsong] || this.currentSong.subsongs[0];
@@ -1265,6 +1384,8 @@ class SunTronicApp {
     this.el.lcdStatusTag.textContent = statusText;
     this.el.lcdStatusTag.classList.toggle('playing', this.isPlaying && !this.isPaused);
     this.el.lcdTitle.textContent = song.title || song.filename;
+    const prefix = this.isPlaying ? (this.isPaused ? '⏸ ' : '▶ ') : '';
+    document.title = `${prefix}${song.title || song.filename} — SunTronic Amiga 500`;
 
     const originParts = [song.composer || 'The Sunriders'];
     if (song.originalWork) {
@@ -1698,6 +1819,8 @@ class SunTronicApp {
       this.trackerModel = decodeSunTronicTracker(modBuf, subsong);
       this.trackerPatternIdx = 0;
       this.trackerDirty = false;
+      this.trackerUndoStack = [];
+      this.trackerRedoStack = [];
       this.trackerPlayingRow = -1;
       this.trackerPlayingPat = -1;
       this.populateTrackerEditorDropdowns();
@@ -1726,17 +1849,23 @@ class SunTronicApp {
   renderAssemblerListing() {
     if (!this.el.asmListing || !this.disasmData) return;
     const q = this.asmQuery;
+    const qf = (this.asmQuickFilter || '').toLowerCase();
     const html = [];
     for (const ln of this.disasmData.lines) {
       if (ln.isLabel) {
-        if (q && !ln.mnemonic.toLowerCase().includes(q)) continue;
+        if ((q && !ln.mnemonic.toLowerCase().includes(q)) || qf) continue;
         const secAttr = ln.sectionId ? ` data-sec-id="${escapeHtml(ln.sectionId)}"` : '';
         html.push(`<div class="asm-label-line"${secAttr}>${escapeHtml(ln.mnemonic)}</div>`);
         continue;
       }
-      if (q) {
+      if (q || qf) {
         const hay = `${ln.addr} ${ln.rel} ${ln.mnemonic} ${ln.operands} ${ln.comment}`.toLowerCase();
-        if (!hay.includes(q)) continue;
+        if (q && !hay.includes(q)) continue;
+        if (qf === 'jsr') {
+          if (!/\b(jsr|bsr|bra|beq|bne|bpl|bmi|dbf|dbra|jmp)\b/.test(ln.mnemonic.toLowerCase())) continue;
+        } else if (qf && !hay.includes(qf)) {
+          continue;
+        }
       }
       html.push(
         `<div class="asm-line">` +
@@ -1766,6 +1895,33 @@ class SunTronicApp {
       this.showBanner(`68000 Assembler (${this.disasmData.lines.length} Zeilen) kopiert`);
     } catch {
       this.showBanner('Zwischenablage nicht verfügbar', 3000);
+    }
+  }
+
+  downloadAssemblerFile() {
+    if (!this.disasmData || !this.currentSong) return;
+    const text = this.disasmData.lines
+      .map((ln) =>
+        ln.isLabel
+          ? `\n; === ${ln.mnemonic} ===`
+          : `H${ln.hunk}:${ln.addr}  ${ln.rel.padEnd(6)} ${ln.hex.padEnd(16)} ${ln.mnemonic.padEnd(10)} ${ln.operands.padEnd(24)} ${ln.comment ? '; ' + ln.comment : ''}`
+      )
+      .join('\n');
+    const base = this.currentSong.filename.replace(/\.src$/i, '');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    this.pro?.downloadBlob(`${base}_68k.asm`, blob);
+    this.showBanner(`Assembler-Code gespeichert (${base}_68k.asm)`);
+  }
+
+  preloadNextTrack() {
+    if (window.location.protocol === 'file:') return;
+    const list = this.filteredSongs.length > 0 ? this.filteredSongs : this.songs;
+    if (!list.length || !this.currentSong) return;
+    const idx = list.findIndex((s) => s.id === this.currentSong.id);
+    const next = idx >= 0 ? list[(idx + 1) % list.length] : null;
+    if (!next || next.id === this.currentSong.id) return;
+    if (!this.moduleCache.has(next.filename.toLowerCase())) {
+      this.fetchModuleBytes(next).catch(() => {});
     }
   }
 
@@ -1806,7 +1962,95 @@ class SunTronicApp {
     if (this.el.btnTrackerApply) this.el.btnTrackerApply.disabled = !enableEditActions;
     if (this.el.btnTrackerSave) this.el.btnTrackerSave.disabled = !hasModel;
     if (this.el.btnTrackerDownload) this.el.btnTrackerDownload.disabled = !hasModel;
+    if (this.el.btnTrackerMidi) this.el.btnTrackerMidi.disabled = !hasModel;
     if (this.el.btnTrackerReset) this.el.btnTrackerReset.disabled = !enableEditActions;
+    if (this.el.btnTrackerUndo) this.el.btnTrackerUndo.disabled = !(hasModel && this.trackerUndoStack.length > 0);
+    if (this.el.btnTrackerRedo) this.el.btnTrackerRedo.disabled = !(hasModel && this.trackerRedoStack.length > 0);
+    if (this.el.btnPatTrDown) this.el.btnPatTrDown.disabled = !(hasModel && this.trackerEditMode);
+    if (this.el.btnPatTrUp) this.el.btnPatTrUp.disabled = !(hasModel && this.trackerEditMode);
+  }
+
+  snapshotTrackerState() {
+    if (!this.trackerModel) return null;
+    return JSON.stringify({
+      patterns: this.trackerModel.patterns,
+      tracks: this.trackerModel.tracks,
+      dirty: this.trackerDirty,
+    });
+  }
+
+  pushTrackerUndo() {
+    const snap = this.snapshotTrackerState();
+    if (!snap) return;
+    this.trackerUndoStack.push(snap);
+    if (this.trackerUndoStack.length > 40) this.trackerUndoStack.shift();
+    this.trackerRedoStack = [];
+  }
+
+  restoreTrackerSnapshot(snapStr) {
+    if (!snapStr || !this.trackerModel) return;
+    const parsed = JSON.parse(snapStr);
+    this.trackerModel.patterns = parsed.patterns;
+    this.trackerModel.tracks = parsed.tracks;
+    this.trackerDirty = Boolean(parsed.dirty);
+    this.syncEditorBarFromCell();
+    this.updateTrackerToolbarState();
+    this.renderTrackerView();
+  }
+
+  undoTracker() {
+    if (!this.trackerUndoStack.length) return;
+    const cur = this.snapshotTrackerState();
+    if (cur) this.trackerRedoStack.push(cur);
+    this.restoreTrackerSnapshot(this.trackerUndoStack.pop());
+    this.showBanner('Tracker-Änderung rückgängig gemacht');
+  }
+
+  redoTracker() {
+    if (!this.trackerRedoStack.length) return;
+    const cur = this.snapshotTrackerState();
+    if (cur) this.trackerUndoStack.push(cur);
+    this.restoreTrackerSnapshot(this.trackerRedoStack.pop());
+    this.showBanner('Tracker-Änderung wiederhergestellt');
+  }
+
+  transposeCurrentPattern(deltaSemi) {
+    if (!this.trackerModel) return;
+    const pat = this.trackerModel.patterns[this.trackerPatternIdx];
+    if (!pat) return;
+    this.pushTrackerUndo();
+    const touched = new Set();
+    for (let ch = 0; ch < 4; ch++) {
+      const ptr = pat.ptrs[ch];
+      if (touched.has(ptr)) continue;
+      touched.add(ptr);
+      const tr = this.trackerModel.tracks[ptr];
+      if (!tr?.rows) continue;
+      for (const cell of tr.rows) {
+        if (cell.noteRaw !== null && cell.noteRaw !== undefined) {
+          cell.noteRaw = Math.max(0, Math.min(71, cell.noteRaw + deltaSemi));
+        }
+      }
+      tr.dirty = true;
+    }
+    this.trackerDirty = true;
+    this.syncEditorBarFromCell();
+    this.updateTrackerToolbarState();
+    this.renderTrackerView();
+    this.showBanner(`Pattern #${this.trackerPatternIdx + 1} um ${deltaSemi > 0 ? '+' : ''}${deltaSemi} HT transponiert`);
+  }
+
+  exportCurrentTrackerMidi() {
+    if (!this.trackerModel || !this.currentSong) return;
+    try {
+      const midiBytes = exportTrackerToMidi(this.trackerModel, this.currentSong.title || this.currentSong.filename);
+      const base = this.currentSong.filename.replace(/\.src$/i, '');
+      const blob = new Blob([midiBytes], { type: 'audio/midi' });
+      this.pro?.downloadBlob(`${base}.mid`, blob);
+      this.showBanner(`MIDI exportiert: ${base}.mid (${midiBytes.length} Bytes)`);
+    } catch (err) {
+      this.showBanner(`MIDI-Fehler: ${err.message}`, 4000);
+    }
   }
 
   stepTrackerPattern(delta) {
@@ -1861,6 +2105,7 @@ class SunTronicApp {
     const { row, ch } = this.trackerSelectedCell;
     const tr = this.trackerModel.tracks[pat.ptrs[ch]];
     if (!tr || !tr.rows[row]) return;
+    this.pushTrackerUndo();
 
     const noteVal = this.el.editNote?.value ?? '';
     const instVal = this.el.editInst?.value ?? '';
@@ -1897,6 +2142,7 @@ class SunTronicApp {
     const tr = pat && this.trackerModel.tracks[pat.ptrs[this.trackerSelectedCell.ch]];
     const cell = tr?.rows?.[this.trackerSelectedCell.row];
     if (!cell) return;
+    this.pushTrackerUndo();
     cell.noteRaw = null;
     cell.instByte = null;
     cell.effects = [];

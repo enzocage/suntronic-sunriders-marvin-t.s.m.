@@ -168,6 +168,22 @@ class PaulaProcessor extends AudioWorkletProcessor {
         this.paula.setPanSwap(Boolean(msg.enabled));
         break;
 
+      case 'setEq':
+        this.paula.setEq(msg.lowDb, msg.midDb, msg.highDb);
+        break;
+
+      case 'setReverbWet':
+        this.paula.setReverbWet(msg.wet);
+        break;
+
+      case 'setChannelGain':
+        this.paula.setChannelGain(msg.channel, msg.gain);
+        break;
+
+      case 'setMonoMix':
+        this.paula.setMonoMix(Boolean(msg.enabled));
+        break;
+
       case 'setAbLoop':
         this.paula.setAbLoop(msg.loopA, msg.loopB);
         break;

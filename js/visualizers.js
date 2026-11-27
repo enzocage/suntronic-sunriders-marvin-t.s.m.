@@ -1,4 +1,7 @@
 // SunTronic Real-Time Paula 8364 & CRT Visualizers
+import { AmigaFxRenderer, AMIGA_FX_LIST } from './amiga-fx.js';
+
+export { AMIGA_FX_LIST };
 
 const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 
@@ -53,6 +56,10 @@ export class SunTronicVisualizer {
     this.lissajousCanvas = document.getElementById('canvas-lissajous');
     this.pianoCanvas = document.getElementById('canvas-piano');
     this.matrixCanvas = document.getElementById('canvas-matrix');
+    this.amigaFxCanvas = document.getElementById('canvas-amiga-fx');
+    this.amigaFx = new AmigaFxRenderer();
+    this.isPlaying = false;
+    this._fxRaf = 0;
     this.dbfsEl = document.getElementById('dbfs-readout');
     this.clipLedEl = document.getElementById('clip-led');
 
@@ -79,6 +86,32 @@ export class SunTronicVisualizer {
 
   setMode(mode) {
     this.mode = mode;
+    if (mode === 'amigafx') this.startFxLoop();
+    else this.stopFxLoop();
+  }
+
+  setPlayingState(playing) {
+    this.isPlaying = Boolean(playing);
+  }
+
+  startFxLoop() {
+    if (this._fxRaf) return;
+    const tick = () => {
+      if (this.mode !== 'amigafx') {
+        this._fxRaf = 0;
+        return;
+      }
+      this.amigaFx.render(this.amigaFxCanvas, this.lastTelemetry, getThemeColors(), this.isPlaying);
+      this._fxRaf = requestAnimationFrame(tick);
+    };
+    this._fxRaf = requestAnimationFrame(tick);
+  }
+
+  stopFxLoop() {
+    if (this._fxRaf) {
+      cancelAnimationFrame(this._fxRaf);
+      this._fxRaf = 0;
+    }
   }
 
   setClockMode(clockMode) {
@@ -132,6 +165,8 @@ export class SunTronicVisualizer {
     } else if (this.mode === 'piano') {
       this.drawPianoRoll(telemetry, colors);
       this.drawMatrix(colors);
+    } else if (this.mode === 'amigafx') {
+      this.amigaFx.render(this.amigaFxCanvas, telemetry, colors, this.isPlaying);
     } else if (this.mode === 'registers') {
       this.updateRegisterMonitor(telemetry);
     }
@@ -249,8 +284,8 @@ export class SunTronicVisualizer {
     ctx.fillRect(0, 0, w, h);
 
     const bands = 32;
-    const gap = 3;
-    const barW = Math.floor((w - gap * (bands + 1)) / bands);
+    const gap = w < 220 ? 1 : 3;
+    const barW = Math.max(2, Math.floor((w - gap * (bands + 1)) / bands));
 
     for (let i = 0; i < bands; i++) {
       const val = spectrum && i < spectrum.length ? Math.max(0, Math.min(1, spectrum[i])) : 0;
@@ -308,8 +343,11 @@ export class SunTronicVisualizer {
     this.vuPeakL = Math.max(this.vuL, this.vuPeakL - 0.015);
     this.vuPeakR = Math.max(this.vuR, this.vuPeakR - 0.015);
 
+    const gap = Math.max(6, Math.round(w * 0.08));
+    const bw = Math.max(20, Math.min(72, Math.floor((w - gap * 3) / 2)));
+    const startX = Math.floor((w - (bw * 2 + gap)) / 2);
+
     const drawBar = (x, label, level, peak, color) => {
-      const bw = 38;
       const maxH = h - 18;
       const fillH = Math.min(maxH, Math.round(level * maxH));
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
@@ -332,8 +370,8 @@ export class SunTronicVisualizer {
       ctx.fillText(label, x + bw / 2, h - 3);
     };
 
-    drawBar(14, 'L', this.vuL, this.vuPeakL, colors.traceL);
-    drawBar(68, 'R', this.vuR, this.vuPeakR, colors.traceR);
+    drawBar(startX, 'L', this.vuL, this.vuPeakL, colors.traceL);
+    drawBar(startX + bw + gap, 'R', this.vuR, this.vuPeakR, colors.traceR);
   }
 
   drawStereoCrt(waveL, waveR, colors) {
