@@ -1,0 +1,13 @@
+# Generated batch MP3s (646 MB; regenerate anytime via: node scripts/export_all_mp3.mjs)
+mp3/
+
+# OS, editor & legacy SoundForge/scanner metadata
+.DS_Store
+Thumbs.db
+*.sfk
+logfile
+*.log
+node_modules/
+.vscode/
+.idea/
+tmp/

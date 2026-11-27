@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light" data-scanlines="on">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SunTronic Player — Amiga 500 Paula 8364 &amp; 68000 Synth Workstation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Amiga Copperbar Gradient Strip -->
+    <div class="amiga-copperbar" aria-hidden="true"></div>
+
+    <!-- TOP HARDWARE DECK -->
+    <header class="hardware-deck bevel-panel">
+      <div class="deck-top-row">
+        <!-- Brand & Hardware LEDs -->
+        <div class="brand-cluster">
+          <div class="brand-badge">
+            <span class="brand-title">SUNTRONIC</span>
+            <span class="brand-sub">AMIGA 68K SOFT-SYNTH &bull; PAULA 8364</span>
+          </div>
+
+          <div class="hw-leds" role="group" aria-label="Amiga Hardware Status">
+            <div class="led-item" id="led-cpu" title="Motorola 68000 Emulation aktiv">
+              <span class="led-dot"></span>
+              <span class="led-label">68K CPU</span>
+            </div>
+            <div class="led-item" id="led-dma" title="Paula 8364 Audio DMA aktiv">
+              <span class="led-dot"></span>
+              <span class="led-label">PAULA DMA</span>
+            </div>
+            <button type="button" class="led-item led-btn" id="btn-led-filter" title="Amiga 500 Analog Low-Pass Filter (3.3 kHz) umschalten" aria-pressed="true">
+              <span class="led-dot"></span>
+              <span class="led-label">A500 FILTER</span>
+            </button>
+            <button type="button" class="led-item led-btn btn-super-hq on" id="btn-super-hq" title="SUPER HD Studio-Remaster (U): 48 kHz Cubic-Spline Resampling, De-Click, Harmonic Air Exciter, Sub-Bass/Air EQ, Stereo Space &amp; Limiter" aria-pressed="true">
+              <span class="led-dot"></span>
+              <span class="led-label">&#9889; SUPER</span>
+            </button>
+            <button type="button" class="led-item led-btn" id="btn-clock-mode" title="Amiga Video/Audio Takt: PAL (3.547 MHz) / NTSC (3.580 MHz)">
+              <span class="led-dot"></span>
+              <span class="led-label" id="label-clock-mode">PAL 50Hz</span>
+            </button>
+            <button type="button" class="led-item led-btn" id="btn-scanlines" title="CRT Scanlines ein/aus" aria-pressed="true">
+              <span class="led-dot"></span>
+              <span class="led-label">CRT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Theme & Utility Cluster -->
+        <div class="deck-utils">
+          <div class="ux-quick-bar" role="group" aria-label="Schnellfunktionen">
+            <button type="button" class="amiga-btn btn-xs" id="btn-lucky" title="Zufalls-Fund: Ungespieltes Modul laden (Taste R)">&#127922;</button>
+            <button type="button" class="amiga-btn btn-xs" id="btn-copy-link" title="Deep-Link inkl. Zeitstempel kopieren">&#128279;</button>
+            <button type="button" class="amiga-btn btn-xs" id="btn-zen" title="Zen / Visualizer-Vollbild (Shift+Z)">&#9974;</button>
+            <button type="button" class="amiga-btn btn-xs" id="btn-shortcuts" title="Amiga Tastaturkürzel anzeigen (?)">?</button>
+          </div>
+          <div class="theme-switcher" role="group" aria-label="Amiga Farbschema">
+            <span class="util-label">THEME</span>
+            <button type="button" class="amiga-btn theme-btn" data-theme-target="copper" title="Sunriders Copper">Copper</button>
+            <button type="button" class="amiga-btn theme-btn" data-theme-target="wb13" title="Workbench 1.3 (1988)">WB 1.3</button>
+            <button type="button" class="amiga-btn theme-btn" data-theme-target="wb31" title="Workbench 3.1 (1994)">WB 3.1</button>
+            <button type="button" class="amiga-btn theme-btn active" data-theme-target="light" title="Helles Modernes Tageslicht-Design">Light</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Deck Row: LCD Now-Playing + Transport + Audio Controls -->
+      <div class="deck-main-row">
+        <!-- LCD Now Playing Screen -->
+        <div class="lcd-screen bevel-inset">
+          <div class="lcd-primary">
+            <div class="lcd-title-line">
+              <span class="lcd-status-tag" id="lcd-status-tag">BEREIT</span>
+              <h1 class="lcd-title" id="lcd-title">Kein Track geladen</h1>
+            </div>
+            <div class="lcd-meta-line" id="lcd-subtitle">Wähle ein Modul aus der Playlist oder importiere einen lokalen Ordner.</div>
+            <div class="lcd-badges" id="lcd-badges"></div>
+          </div>
+
+          <div class="lcd-telemetry">
+            <div class="lcd-timer-wrap">
+              <span class="lcd-timer" id="lcd-timer">00:00 / 00:00</span>
+              <span class="lcd-cia" id="lcd-cia">CIA: 50.0 Hz</span>
+            </div>
+
+            <div class="subsong-bar" id="subsong-bar" hidden>
+              <span class="subsong-label">SUBSONG</span>
+              <button type="button" class="amiga-btn btn-xs" id="btn-sub-prev" title="Vorheriger Subsong">&#9664;</button>
+              <span class="subsong-readout" id="subsong-readout">1 / 1</span>
+              <button type="button" class="amiga-btn btn-xs" id="btn-sub-next" title="Nächster Subsong">&#9654;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transport & Mixer Controls -->
+        <div class="controls-cluster">
+          <div class="transport-row">
+            <button type="button" class="amiga-btn transport-btn" id="btn-prev" title="Vorheriger Track (P)">&#9198;</button>
+            <button type="button" class="amiga-btn transport-btn transport-play" id="btn-play" title="Abspielen / Pause (Leertaste)">&#9654; PLAY</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-stop" title="Stopp (S)">&#9209;</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-next" title="Nächster Track (N)">&#9197;</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-shuffle" title="Zufallswiedergabe umschalten" aria-pressed="false">&#128256;</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-loop-mode" title="Wiedergabemodus: Auto-Next / Track Loop / Stop">AUTO-NEXT</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-export-wav" title="Aktuellen Track als Stereo-WAV exportieren">&#128190; WAV</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-export-mp3" title="Aktuellen Track als 44.1 kHz / 320 kbps Stereo-MP3 exportieren (nutzt aktuellen SUPER-Modus)">&#127925; MP3</button>
+            <button type="button" class="amiga-btn transport-btn" id="btn-import-folder" title="Lokalen SUNTronicTunes-Ordner laden (auch offline via file://)">&#128193; ORDNER</button>
+            <input type="file" id="input-folder" webkitdirectory multiple hidden />
+          </div>
+
+          <div class="seek-row">
+            <span class="seek-label" id="seek-cur">00:00</span>
+            <div class="seek-track-wrap">
+              <input type="range" id="slider-seek" class="seek-slider" min="0" max="1000" value="0" title="Vorspulen / Zurückspulen (Pfeil Links/Rechts ±5s)" />
+              <div class="seek-ab-bar" id="seek-ab-bar" hidden></div>
+            </div>
+            <span class="seek-label" id="seek-tot">00:00</span>
+            <div class="ab-loop-group" role="group" aria-label="A-B Loop">
+              <button type="button" class="amiga-btn btn-xs" id="btn-loop-a" title="Loop Start A setzen (Taste A)">A</button>
+              <button type="button" class="amiga-btn btn-xs" id="btn-loop-b" title="Loop Ende B setzen (Taste B)">B</button>
+              <button type="button" class="amiga-btn btn-xs" id="btn-loop-ab-clear" disabled title="A-B Loop löschen">&#10005;</button>
+            </div>
+          </div>
+
+          <div class="sliders-row">
+            <label class="slider-control" title="Master-Lautstärke (0% – 150%)">
+              <span class="slider-label">VOL <strong id="val-volume">85%</strong></span>
+              <input type="range" id="slider-volume" min="0" max="150" value="85" />
+            </label>
+            <label class="slider-control" title="Paula L-R-R-L Stereo-Separation (0% Mono – 100% Hard Pan)">
+              <span class="slider-label">STEREO <strong id="val-stereo">75%</strong></span>
+              <input type="range" id="slider-stereo" min="0" max="100" value="75" />
+            </label>
+            <div class="toast-banner" id="status-banner" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN SPLIT WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT PANE: PLAYLIST -->
+      <section class="pane-playlist bevel-panel" aria-label="SunTronic Modul-Playlist">
+        <div class="pane-header">
+          <div class="pane-title-row">
+            <h2>PLAYLIST <span class="count-pill" id="playlist-count-pill">0 / 0</span></h2>
+            <div class="sort-controls">
+              <label for="sort-select" class="sr-only">Sortierung</label>
+              <select id="sort-select" class="amiga-select" title="Playlist sortieren">
+                <option value="title">Sort: Titel</option>
+                <option value="series">Sort: Serie</option>
+                <option value="duration">Sort: Dauer</option>
+                <option value="synth">Sort: Synth</option>
+                <option value="samples">Sort: Samples</option>
+                <option value="instruments">Sort: Instr. (Total)</option>
+                <option value="size">Sort: Größe</option>
+                <option value="subsongs">Sort: Subsongs</option>
+                <option value="favorite">Sort: Favoriten</option>
+                <option value="plays">Sort: Meistgespielt</option>
+              </select>
+              <button type="button" class="amiga-btn btn-xs" id="btn-sort-dir" title="Sortierrichtung umkehren">ASC &#9650;</button>
+            </div>
+          </div>
+
+          <!-- Live Search -->
+          <div class="search-row">
+            <input type="search" id="search-input" class="amiga-input" placeholder="Suche Titel, Datei, Serie, Komponist, Sample, Story..." autocomplete="off" />
+            <button type="button" class="amiga-btn btn-xs" id="btn-clear-search" title="Suche leeren">&times;</button>
+          </div>
+
+          <div class="session-resume-bar" id="session-resume-bar" hidden>
+            <button type="button" class="amiga-btn btn-xs btn-resume" id="btn-resume-session">&#9654; Fortsetzen</button>
+            <button type="button" class="amiga-btn btn-xs" id="btn-dismiss-session" title="Ausblenden">&times;</button>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="filter-pills" id="filter-pills" role="tablist" aria-label="Playlist-Filter">
+            <button type="button" class="filter-pill active" data-filter="all">Alle <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="unique">Unique <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="cover">Game Covers <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="original">Sunriders Originals <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="puresynth">Pure Synth <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="hybrid">Hybrid PCM <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="multisub">Multi-Subsong <span class="pill-count">0</span></button>
+            <button type="button" class="filter-pill" data-filter="favorites">Favoriten &#9733; <span class="pill-count">0</span></button>
+          </div>
+        </div>
+
+        <!-- Playlist Table -->
+        <div class="playlist-table-wrap bevel-inset">
+          <table class="playlist-table">
+            <thead>
+              <tr>
+                <th class="col-fav" data-sort="favorite" title="Nach Favoriten sortieren">&#9733;</th>
+                <th class="col-title sortable active-sort" data-sort="title">Titel / Datei</th>
+                <th class="col-series sortable" data-sort="series">Serie</th>
+                <th class="col-dur sortable" data-sort="duration">Dauer</th>
+                <th class="col-synth sortable" data-sort="synth" title="Synth-Instrumente">Syn</th>
+                <th class="col-samp sortable" data-sort="samples" title="PCM-Samples">Smp</th>
+                <th class="col-instr sortable" data-sort="instruments" title="Instrumente Gesamt">Ins</th>
+                <th class="col-size sortable" data-sort="size">Größe</th>
+                <th class="col-sub sortable" data-sort="subsongs" title="Anzahl Subsongs">Sub</th>
+                <th class="col-q" title="Zur Warteschlange hinzufügen">+Q</th>
+              </tr>
+            </thead>
+            <tbody id="playlist-tbody"></tbody>
+          </table>
+          <div class="playlist-empty" id="playlist-empty" hidden>Keine Module gefunden. Suchbegriff oder Filter anpassen.</div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANE: VISUALIZERS + INSPECTOR/LORE -->
+      <section class="pane-right">
+        <!-- UPPER-RIGHT: MUSIC VISUALIZERS -->
+        <div class="viz-deck bevel-panel">
+          <div class="viz-header">
+            <div class="viz-tabs" role="tablist" aria-label="Visualisierungsmodus">
+              <button type="button" class="amiga-tab active" data-viz-mode="quad" role="tab" aria-selected="true">Quad Paula Scopes + Spektrum</button>
+              <button type="button" class="amiga-tab" data-viz-mode="stereo" role="tab" aria-selected="false">Stereo CRT &amp; Lissajous XY</button>
+              <button type="button" class="amiga-tab" data-viz-mode="piano" role="tab" aria-selected="false">Piano &amp; Matrix</button>
+              <button type="button" class="amiga-tab" data-viz-mode="registers" role="tab" aria-selected="false">Paula 8364 &amp; 68k Monitor</button>
+            </div>
+            <div class="viz-right-meta">
+              <div class="peak-hud" title="Echtzeit Master Peak &amp; Clipping">
+                <span id="dbfs-readout">-&#8734; dBFS</span>
+                <span class="clip-led" id="clip-led">CLIP</span>
+              </div>
+              <button type="button" class="amiga-btn btn-xs zen-only-btn" id="btn-zen-exit" title="Zen-Modus beenden (Esc)">&#10005; Zen</button>
+              <span class="viz-hint" id="viz-hint">Klick: Mute &bull; Doppelklick: Solo</span>
+            </div>
+          </div>
+
+          <!-- MODE 1: QUAD PAULA SCOPES + SPECTRUM -->
+          <div class="viz-view active" id="viz-view-quad">
+            <div class="quad-scopes-grid" id="quad-scopes-grid">
+              <!-- CH 0..3 cards built statically for ultra-fast canvas access -->
+              <div class="scope-card bevel-inset" data-ch="0">
+                <div class="scope-head" data-ch-mute="0" title="Klick: Mute CH0 | Doppelklick: Solo CH0">
+                  <span class="ch-tag ch-left">CH0 &bull; L</span>
+                  <span class="ch-note" id="ch-note-0">---</span>
+                  <span class="ch-per" id="ch-per-0">$0000</span>
+                  <span class="ch-inst" id="ch-inst-0">--</span>
+                  <span class="ch-mute-badge" id="ch-mute-badge-0">MUTE</span>
+                </div>
+                <canvas id="canvas-scope-0" class="scope-canvas" width="280" height="72"></canvas>
+                <div class="scope-vol-bar"><div class="scope-vol-fill" id="ch-vol-fill-0"></div></div>
+              </div>
+
+              <div class="scope-card bevel-inset" data-ch="1">
+                <div class="scope-head" data-ch-mute="1" title="Klick: Mute CH1 | Doppelklick: Solo CH1">
+                  <span class="ch-tag ch-right">CH1 &bull; R</span>
+                  <span class="ch-note" id="ch-note-1">---</span>
+                  <span class="ch-per" id="ch-per-1">$0000</span>
+                  <span class="ch-inst" id="ch-inst-1">--</span>
+                  <span class="ch-mute-badge" id="ch-mute-badge-1">MUTE</span>
+                </div>
+                <canvas id="canvas-scope-1" class="scope-canvas" width="280" height="72"></canvas>
+                <div class="scope-vol-bar"><div class="scope-vol-fill" id="ch-vol-fill-1"></div></div>
+              </div>
+
+              <div class="scope-card bevel-inset" data-ch="2">
+                <div class="scope-head" data-ch-mute="2" title="Klick: Mute CH2 | Doppelklick: Solo CH2">
+                  <span class="ch-tag ch-right">CH2 &bull; R</span>
+                  <span class="ch-note" id="ch-note-2">---</span>
+                  <span class="ch-per" id="ch-per-2">$0000</span>
+                  <span class="ch-inst" id="ch-inst-2">--</span>
+                  <span class="ch-mute-badge" id="ch-mute-badge-2">MUTE</span>
+                </div>
+                <canvas id="canvas-scope-2" class="scope-canvas" width="280" height="72"></canvas>
+                <div class="scope-vol-bar"><div class="scope-vol-fill" id="ch-vol-fill-2"></div></div>
+              </div>
+
+              <div class="scope-card bevel-inset" data-ch="3">
+                <div class="scope-head" data-ch-mute="3" title="Klick: Mute CH3 | Doppelklick: Solo CH3">
+                  <span class="ch-tag ch-left">CH3 &bull; L</span>
+                  <span class="ch-note" id="ch-note-3">---</span>
+                  <span class="ch-per" id="ch-per-3">$0000</span>
+                  <span class="ch-inst" id="ch-inst-3">--</span>
+                  <span class="ch-mute-badge" id="ch-mute-badge-3">MUTE</span>
+                </div>
+                <canvas id="canvas-scope-3" class="scope-canvas" width="280" height="72"></canvas>
+                <div class="scope-vol-bar"><div class="scope-vol-fill" id="ch-vol-fill-3"></div></div>
+              </div>
+            </div>
+
+            <div class="spectrum-vu-row">
+              <div class="spectrum-box bevel-inset">
+                <div class="viz-sublabel">32-BAND PAULA SPECTRUM ANALYZER</div>
+                <canvas id="canvas-spectrum" width="520" height="78"></canvas>
+              </div>
+              <div class="vu-box bevel-inset">
+                <div class="viz-sublabel">STEREO L / R VU</div>
+                <canvas id="canvas-vu" width="120" height="78"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODE 2: STEREO CRT & LISSAJOUS XY -->
+          <div class="viz-view" id="viz-view-stereo">
+            <div class="stereo-grid">
+              <div class="stereo-scope-box bevel-inset">
+                <div class="viz-sublabel">DUAL-TRACE STEREO PHOSPHOR OSCILLOSCOPE (L / R)</div>
+                <canvas id="canvas-stereo-crt" width="480" height="210"></canvas>
+              </div>
+              <div class="lissajous-box bevel-inset">
+                <div class="viz-sublabel">LISSAJOUS X/Y PHASE</div>
+                <canvas id="canvas-lissajous" width="210" height="210"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODE 3: PAULA 8364 & 68K REGISTER MONITOR -->
+          <div class="viz-view" id="viz-view-registers">
+            <div class="reg-monitor bevel-inset" id="reg-monitor">
+              <div class="reg-top-badges">
+                <div class="reg-chip"><span>DMACON</span><strong id="reg-dmacon">$0000</strong></div>
+                <div class="reg-chip"><span>ADKCON</span><strong id="reg-adkcon">$0000</strong></div>
+                <div class="reg-chip"><span>ADK AM/FM</span><strong id="reg-adk-bits">OFF</strong></div>
+                <div class="reg-chip"><span>CIA-A TIMER</span><strong id="reg-cia">$3770 (50.0 Hz)</strong></div>
+                <div class="reg-chip"><span>TICKS</span><strong id="reg-ticks">0</strong></div>
+                <div class="reg-chip"><span>PATTERN POS</span><strong id="reg-patpos">$0000</strong></div>
+                <div class="reg-chip"><span>SONG END</span><strong id="reg-songend">0</strong></div>
+              </div>
+              <table class="reg-table">
+                <thead>
+                  <tr>
+                    <th>Kanal</th>
+                    <th>DMA</th>
+                    <th>AUDxLCH</th>
+                    <th>AUDxLEN</th>
+                    <th>AUDxPER</th>
+                    <th>Note</th>
+                    <th>AUDxVOL</th>
+                    <th>InstPtr</th>
+                    <th>PatPos</th>
+                    <th>Peak</th>
+                  </tr>
+                </thead>
+                <tbody id="reg-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- MODE 4: PIANO ROLL & ACTIVITY MATRIX -->
+          <div class="viz-view" id="viz-view-piano">
+            <div class="piano-matrix-stack">
+              <div class="spectrum-card bevel-inset">
+                <div class="subviz-head">
+                  <span>LIVE AMIGA PIANO-ROLL (C-1 &ndash; B-4 &bull; CH0..CH3)</span>
+                  <span class="muted-note">Farbige Tasten: aktive Paula-Kanäle</span>
+                </div>
+                <canvas id="canvas-piano" width="760" height="114"></canvas>
+              </div>
+              <div class="spectrum-card bevel-inset">
+                <div class="subviz-head">
+                  <span>CHANNEL ACTIVITY WATERFALL MATRIX</span>
+                  <span class="muted-note">Zeitlicher Verlauf pro Kanal (CH0–CH3)</span>
+                </div>
+                <canvas id="canvas-matrix" width="760" height="82"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOWER-RIGHT: TABBED INSTRUMENT & HISTORICAL DECK -->
+        <div class="info-deck bevel-panel">
+          <div class="info-tabs" role="tablist" aria-label="Inspektor und Hintergrundinfos">
+            <button type="button" class="amiga-tab active" data-info-tab="instruments" role="tab" aria-selected="true">Instrumente</button>
+            <button type="button" class="amiga-tab" data-info-tab="tracker" role="tab" aria-selected="false">Tracker &amp; Editor</button>
+            <button type="button" class="amiga-tab" data-info-tab="assembler" role="tab" aria-selected="false">68k Assembler</button>
+            <button type="button" class="amiga-tab" data-info-tab="background" role="tab" aria-selected="false">Song-Info</button>
+            <button type="button" class="amiga-tab" data-info-tab="lore" role="tab" aria-selected="false">Szene &amp; Demos</button>
+            <button type="button" class="amiga-tab" data-info-tab="studio" role="tab" aria-selected="false">&#127899; Studio &amp; UX <span class="queue-pill" id="queue-count-badge" hidden>0</span></button>
+          </div>
+
+          <div class="info-content bevel-inset">
+            <!-- TAB 1: INSTRUMENTS -->
+            <div class="info-panel active" id="info-panel-instruments">
+              <div class="instr-summary" id="instr-summary">Wähle einen Track, um Synth-Stimmen und PCM-Samples zu inspizieren.</div>
+              <div id="instr-synths-section"></div>
+              <div id="instr-samples-section"></div>
+            </div>
+
+            <!-- TAB 2: TRACKER & EDITOR -->
+            <div class="info-panel" id="info-panel-tracker">
+              <div class="tracker-toolbar">
+                <div class="tracker-nav">
+                  <button type="button" class="amiga-btn btn-xs" id="btn-pat-prev" title="Vorheriges Pattern">&#9664;</button>
+                  <span class="tracker-pat-readout" id="tracker-pat-readout">PAT 00 / 00</span>
+                  <button type="button" class="amiga-btn btn-xs" id="btn-pat-next" title="Nächstes Pattern">&#9654;</button>
+                  <label class="tracker-check"><input type="checkbox" id="chk-tracker-follow" checked /> Follow</label>
+                </div>
+                <div class="tracker-actions">
+                  <button type="button" class="amiga-btn btn-xs" id="btn-tracker-edit" aria-pressed="false">&#9998; Edit Mode</button>
+                  <button type="button" class="amiga-btn btn-xs" id="btn-tracker-apply" disabled>&#9654; Live testen</button>
+                  <input type="text" class="amiga-input tracker-save-name" id="input-save-name" value="" placeholder="datei_edit.src" title="Dateiname für Speichern" />
+                  <button type="button" class="amiga-btn btn-xs" id="btn-tracker-save" disabled title="Editiertes Modul auf Server speichern">&#128190; Save</button>
+                  <button type="button" class="amiga-btn btn-xs" id="btn-tracker-download" disabled title="Editiertes .src herunterladen">&#11015; .src</button>
+                  <button type="button" class="amiga-btn btn-xs" id="btn-tracker-reset" disabled title="Änderungen verwerfen">&#8634;</button>
+                </div>
+              </div>
+
+              <div class="tracker-trans-bar" id="tracker-trans-bar"></div>
+
+              <div class="tracker-editor-bar" id="tracker-editor-bar" hidden>
+                <span class="muted-note" id="editor-cell-label">Zelle: R00 CH0</span>
+                <select class="amiga-select btn-xs" id="edit-note" title="Note"></select>
+                <select class="amiga-select btn-xs" id="edit-inst" title="Instrument"></select>
+                <select class="amiga-select btn-xs" id="edit-eff" title="Effekt"></select>
+                <input type="text" class="amiga-input edit-arg-input" id="edit-eff-arg" maxlength="4" placeholder="00" title="Effekt-Argument (Hex)" />
+                <button type="button" class="amiga-btn btn-xs" id="btn-cell-set">&#10003; Setzen</button>
+                <button type="button" class="amiga-btn btn-xs" id="btn-cell-clear">&#10005; Leeren</button>
+              </div>
+
+              <div class="tracker-grid-wrap bevel-inset">
+                <table class="tracker-table">
+                  <thead>
+                    <tr>
+                      <th class="trk-row-col">ROW</th>
+                      <th>CH0 (L)</th>
+                      <th>CH1 (R)</th>
+                      <th>CH2 (R)</th>
+                      <th>CH3 (L)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tracker-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TAB 3: 68K ASSEMBLER -->
+            <div class="info-panel" id="info-panel-assembler">
+              <div class="asm-toolbar">
+                <div class="asm-sections" id="asm-sections"></div>
+                <div class="asm-tools">
+                  <input type="search" class="amiga-input asm-search" id="asm-search" placeholder="Suche Opcode / Adresse / Paula..." />
+                  <button type="button" class="amiga-btn btn-xs" id="btn-asm-copy">&#128203; Kopieren</button>
+                </div>
+              </div>
+              <div class="asm-listing bevel-inset" id="asm-listing">
+                <p class="muted-note">Wähle einen Track, um den Motorola-68000-Assembler-Code zu disassemblieren.</p>
+              </div>
+            </div>
+
+            <!-- TAB 4: BACKGROUND & HUNK TECH -->
+            <div class="info-panel" id="info-panel-background">
+              <div id="bg-story-content" class="bg-story-wrap">
+                <p class="muted-note">Wähle ein Modul aus der Playlist, um Entstehungsgeschichte, verwandte Versionen und Amiga-Hunk-Details anzuzeigen.</p>
+              </div>
+            </div>
+
+            <!-- TAB 5: SZENE, SUNRIDERS, MARVIN, TSM & DEMOS -->
+            <div class="info-panel" id="info-panel-lore">
+              <article class="lore-article">
+                <section class="lore-block">
+                  <h3>The Sunriders, Marvin the Sunrider &amp; T.S.M. (1987–1992)</h3>
+                  <p>
+                    <strong>The Sunriders</strong> waren eine aktive internationale Amiga-Demo-, Cracking- und Musikgruppe (ca. 1987–1990) mit Mitgliedern u.&nbsp;a. in Deutschland, Schweden, Island und den Niederlanden, zeitweise auch als Untersektion der <em>OKS Import Division</em>.
+                    Aus dem deutschen Kern gingen sowohl das <strong>SunTronic</strong>-Soundsystem als auch zahlreiche frühe OCS/ECS-Intros, Cracktros, Musicdisks und Diskmags (<em>The Golden Sun News</em>) hervor.
+                  </p>
+                  <div class="scene-people-grid">
+                    <div class="scene-card">
+                      <strong>T.S.M. (The Sound Machine / Felix Vincent Enzio Schmidt / Enzo Cage)</strong>
+                      <p>Komponist von über 200 SunTronic-Tracks und Grafiker bei The Sunriders. Seine eingängigen Synth-Melodien aus den <em>Suntronic Music Collections</em> wurden in unzähligen Amiga-Cracktros (u.&nbsp;a. Paranoimia, Vision Factory) berühmt.</p>
+                      <div class="scene-links">
+                        <a href="https://demozoo.org/sceners/66034/" target="_blank" rel="noopener noreferrer">Demozoo: T.S.M.</a>
+                        <a href="https://janeway.exotica.org.uk/author.php?id=50086" target="_blank" rel="noopener noreferrer">Janeway: TSM</a>
+                        <a href="https://www.enzocage.de/?page_id=1575" target="_blank" rel="noopener noreferrer">Enzo Cage (Archiv)</a>
+                      </div>
+                    </div>
+                    <div class="scene-card">
+                      <strong>Holger Benl (Engine-Coder)</strong>
+                      <p>Schulfreund von Felix Schmidt; programmierte 1988 auf dem Amiga 500 die komplette 68000-Assembler-Replay-Routine und Echtzeit-Softsynth-Engine (Modi M0–M6) für SunTronic.</p>
+                    </div>
+                    <div class="scene-card">
+                      <strong>Marvin the Sunrider (Coder / Artist)</strong>
+                      <p>Deutsches Kernmitglied von The Sunriders. Bekannt für frühe Copper-Color-Listen, Intro-Coding und Texte (u.&nbsp;a. <em>TSM Sample - Intro</em>, <em>Released A New Intro Again</em>, <em>Mega-Lomania Demo</em>).</p>
+                      <div class="scene-links">
+                        <a href="https://demozoo.org/groups/53734/" target="_blank" rel="noopener noreferrer">Demozoo: Sunriders</a>
+                        <a href="https://demozoo.org/groups/54209/" target="_blank" rel="noopener noreferrer">Demozoo: Sunriders/OKS</a>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="lore-block">
+                  <h3>Demos, Intros, Cracktros &amp; Musicdisks mit SunTronic-Musik (mit Links)</h3>
+                  <p class="muted-note">Weil SunTronic-Module dank Soft-Synthese extrem klein waren (oft nur 6–12 KB statt großer PCM-Tracker-Module), waren sie ideal für Bootblocks, Cracktros und Packdisks:</p>
+                  <div class="demos-table-wrap">
+                    <table class="reg-table demos-table">
+                      <thead>
+                        <tr>
+                          <th>Produktion / Intro / Demo</th>
+                          <th>Gruppe / Beteiligte</th>
+                          <th>Jahr</th>
+                          <th>Links</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><strong>Suntronic Music Collection #1, #4, #7</strong></td>
+                          <td>The Sunriders (T.S.M.)</td>
+                          <td>1988–1990</td>
+                          <td class="demo-links">
+                            <a href="https://demozoo.org/productions/233259/" target="_blank" rel="noopener noreferrer">MC #1</a>
+                            <a href="https://demozoo.org/productions/233262/" target="_blank" rel="noopener noreferrer">MC #4</a>
+                            <a href="https://demozoo.org/productions/288947/" target="_blank" rel="noopener noreferrer">MC #7</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>Suntronic Sounddisk #3 &amp; #4</strong></td>
+                          <td>The Sunriders / T.S.M.</td>
+                          <td>1988–1989</td>
+                          <td class="demo-links">
+                            <a href="https://www.pouet.net/prod.php?which=72119" target="_blank" rel="noopener noreferrer">Pouët #3</a>
+                            <a href="https://www.pouet.net/prod.php?which=31223" target="_blank" rel="noopener noreferrer">Pouët #4</a>
+                            <a href="https://janeway.exotica.org.uk/release.php?id=33259" target="_blank" rel="noopener noreferrer">Janeway</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>TSM Sample - Intro</strong></td>
+                          <td>The Sunriders (Code: Marvin, Music/Gfx: T.S.M.)</td>
+                          <td>Aug 1988</td>
+                          <td class="demo-links">
+                            <a href="https://demozoo.org/productions/288941/" target="_blank" rel="noopener noreferrer">Demozoo</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>Released A New Intro Again</strong></td>
+                          <td>The Sunriders (Code/Text: Marvin, Music: T.S.M.)</td>
+                          <td>1988</td>
+                          <td class="demo-links">
+                            <a href="https://demozoo.org/productions/123014/" target="_blank" rel="noopener noreferrer">Demozoo</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>Mega-Lomania Demo</strong></td>
+                          <td>The Sunriders / OKS (Marvin &amp; Crew)</td>
+                          <td>1989</td>
+                          <td class="demo-links">
+                            <a href="https://janeway.exotica.org.uk/release.php?id=27393" target="_blank" rel="noopener noreferrer">Janeway</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>Paranoimia Cracktros</strong> (u.&nbsp;a. <em>Shinobi</em>, <em>Kick Pascal</em>, <em>Illusion &amp; Paranoimia</em>)</td>
+                          <td>Paranoimia / Illusion (T.S.M. SunTronic-Tune)</td>
+                          <td>1989–1991</td>
+                          <td class="demo-links">
+                            <a href="https://www.pouet.net/prod.php?which=31005" target="_blank" rel="noopener noreferrer">Pouët</a>
+                            <a href="https://janeway.exotica.org.uk/release.php?id=90685" target="_blank" rel="noopener noreferrer">Janeway</a>
+                            <a href="https://eab.abime.net/showthread.php?t=97315" target="_blank" rel="noopener noreferrer">EAB-Thread</a>
+                            <a href="https://www.youtube.com/watch?v=BWG-zseM6rU" target="_blank" rel="noopener noreferrer">YouTube</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>Vision Factory — Atomix Cracktro &amp; Intros</strong></td>
+                          <td>Vision Factory (u.&nbsp;a. ex-Paranoimia-Member)</td>
+                          <td>1990</td>
+                          <td class="demo-links">
+                            <a href="https://flashtro.com/vision-factory-atomix/" target="_blank" rel="noopener noreferrer">Flashtro</a>
+                            <a href="https://www.pouet.net/prod.php?which=10664" target="_blank" rel="noopener noreferrer">Pouët VF</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td><strong>The Sunriders Gruppe &amp; Weitere Intros</strong> (u.&nbsp;a. mit OKS, ESI, Savage, Mad Monks)</td>
+                          <td>The Sunriders / OKS Import Division</td>
+                          <td>1987–1990</td>
+                          <td class="demo-links">
+                            <a href="https://demozoo.org/groups/53734/" target="_blank" rel="noopener noreferrer">Demozoo</a>
+                            <a href="https://www.pouet.net/groups.php?which=3572" target="_blank" rel="noopener noreferrer">Pouët</a>
+                            <a href="https://janeway.exotica.org.uk/author.php?id=3811" target="_blank" rel="noopener noreferrer">Janeway</a>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section class="lore-block">
+                  <h3>Die 7 SunTronic Soft-Synth-Modi (M0 – M6)</h3>
+                  <div class="lore-modes-grid">
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-0">M0</span>
+                      <div>
+                        <strong>Wavetable Morph</strong>
+                        <p>Interpoliert/überblendet schrittweise zwischen zwei Basis-Wellenformen im Chip-RAM für fließende Klangfarbenverläufe.</p>
+                      </div>
+                    </div>
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-1">M1</span>
+                      <div>
+                        <strong>LPF / PRNG Noise</strong>
+                        <p>Generiert deterministisches 68k-Pseudozufallsrauschen kombiniert mit einem Software-Tiefpassfilter für Snare-, Hi-Hat- und Wind-Effekte.</p>
+                      </div>
+                    </div>
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-2">M2</span>
+                      <div>
+                        <strong>Dual-Wave Blend</strong>
+                        <p>Addiert bzw. mischt zwei getrennte Wavetables mit gegenläufigen oder verstimmten Phasen zu breiten Chords und Leads.</p>
+                      </div>
+                    </div>
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-3">M3</span>
+                      <div>
+                        <strong>Phase-Distortion</strong>
+                        <p>Verzerrt den Phasen-Lesezeiger einer Sinus-/Grundwelle (ähnlich Casio CZ), um scharfe metallische und FM-artige Obertöne zu erzeugen.</p>
+                      </div>
+                    </div>
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-4">M4</span>
+                      <div>
+                        <strong>2-Pole Resonant Filter</strong>
+                        <p>Berechnet ein echtes 2-Pol-Resonanzfilter direkt auf der 68000-CPU – klassische Acid-/C64-Filter-Sweeps in Echtzeit im 64-Byte-Puffer.</p>
+                      </div>
+                    </div>
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-5">M5</span>
+                      <div>
+                        <strong>Direct Wavetable</strong>
+                        <p>Spielt die definierte Wellenform direkt mit Hüllkurven-, Vibrato- und Ringpuffer-Modulation ohne teure Filterberechnung ab.</p>
+                      </div>
+                    </div>
+                    <div class="lore-mode-card">
+                      <span class="mode-badge mode-6">M6</span>
+                      <div>
+                        <strong>SID Resonant PWM</strong>
+                        <p>Emuliert Pulsweitenmodulation (PWM) samt Resonanz-Charakteristik des Commodore 64 SID-Chips – ideal für fette C64-Tribute-Leads &amp; Bässe.</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="lore-block">
+                  <h3>Commodore Amiga Paula 8364 Soundchip</h3>
+                  <p>
+                    Der <strong>MOS 8364 „Paula“</strong>-Chip bietet <strong>4 unabhängige 8-Bit-DMA-Audiokanäle</strong> mit hart verdrahtetem Stereo-Panning:
+                    <strong>Kanal 0 &amp; 3 liegen links (L)</strong>, <strong>Kanal 1 &amp; 2 rechts (R)</strong> (<code>L-R-R-L</code>).
+                    Die Tonhöhe wird über ein 16-Bit-Periodenregister (<code>AUDxPER</code>) bestimmt (PAL-Takt 3,546895 MHz, NTSC 3,579545 MHz).
+                    Über <code>ADKCON</code> (<code>$DFF09E</code>) kann ein Kanal seinen Nachbarkanal per <strong>AM</strong> oder <strong>FM</strong> modulieren.
+                  </p>
+                </section>
+              </article>
+            </div>
+
+            <!-- TAB 6: STUDIO RACK, JAM-KEYBOARD, QUEUE, HISTORY, SLEEP & EXPORT -->
+            <div class="info-panel" id="info-panel-studio">
+              <div class="studio-grid">
+                <section class="studio-card bevel-inset">
+                  <h4 class="instr-section-title">Paula 8364 Studio-Rack &amp; Hardware-UX</h4>
+                  <div class="studio-rack-controls">
+                    <div class="rack-row">
+                      <span>Tempo / CIA-Takt</span>
+                      <input type="range" id="slider-speed" min="50" max="200" step="5" value="100" />
+                      <strong id="val-speed">100%</strong>
+                      <button type="button" class="amiga-btn btn-xs" id="btn-speed-reset" title="Tempo auf 100%">1:1</button>
+                    </div>
+                    <div class="rack-row">
+                      <span>Pitch Transpose</span>
+                      <input type="range" id="slider-pitch" min="-12" max="12" step="1" value="0" />
+                      <strong id="val-pitch">0 HT</strong>
+                      <button type="button" class="amiga-btn btn-xs" id="btn-pitch-reset" title="Pitch auf 0">0</button>
+                    </div>
+                    <div class="rack-btn-row">
+                      <button type="button" class="amiga-btn btn-xs" id="btn-pan-swap" title="Amiga Stereo L-R-R-L vs R-L-L-R">&#8644; L-R-R-L</button>
+                      <button type="button" class="amiga-btn btn-xs on" id="btn-floppy-click" title="Amiga 500 DF0: Floppy-Klick beim Laden">DF0: AN</button>
+                      <div class="sleep-wrap">
+                        <label for="sleep-select">Sleep:</label>
+                        <select id="sleep-select" class="amiga-select btn-xs">
+                          <option value="off">Aus</option>
+                          <option value="5">5 Min</option>
+                          <option value="15">15 Min</option>
+                          <option value="30">30 Min</option>
+                          <option value="60">60 Min</option>
+                          <option value="track-end">Track-Ende</option>
+                        </select>
+                        <span class="badge" id="sleep-badge">Aus</span>
+                      </div>
+                    </div>
+                    <div class="rack-btn-row">
+                      <button type="button" class="amiga-btn btn-xs" id="btn-export-m3u" title="Aktuelle Playlist als .m3u (mp3/-Pfade) speichern">&#128190; Export .M3U</button>
+                      <button type="button" class="amiga-btn btn-xs" id="btn-export-json" title="Metadaten &amp; Notizen als JSON exportieren">&#128196; Export .JSON</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="studio-card bevel-inset">
+                  <div class="subviz-head">
+                    <h4 class="instr-section-title" style="margin:0">Live Amiga Jam-Keyboard (C-1 &ndash; C-3)</h4>
+                    <select id="jam-wave-select" class="amiga-select btn-xs" title="Wellenform / Sample für Jam-Tasten"></select>
+                  </div>
+                  <div class="jam-keyboard" id="jam-keyboard"></div>
+                  <div class="muted-note" style="font-size:9.5px">Mausklick oder PC-Tasten <code>Z S X D C V G B H N J M ,</code> triggern echte 8-Bit-Paula-Perioden.</div>
+                </section>
+
+                <section class="studio-card bevel-inset">
+                  <div class="subviz-head">
+                    <h4 class="instr-section-title" style="margin:0">Up-Next Warteschlange</h4>
+                    <div class="rack-btn-row">
+                      <button type="button" class="amiga-btn btn-xs" id="btn-queue-next">&#9654; Nächster</button>
+                      <button type="button" class="amiga-btn btn-xs" id="btn-queue-clear">Leeren</button>
+                    </div>
+                  </div>
+                  <div class="ux-scroll-list" id="ux-queue-list"></div>
+                </section>
+
+                <section class="studio-card bevel-inset">
+                  <div class="subviz-head">
+                    <h4 class="instr-section-title" style="margin:0">Verlauf &amp; Zähler</h4>
+                    <button type="button" class="amiga-btn btn-xs" id="btn-history-clear">Leeren</button>
+                  </div>
+                  <div class="ux-scroll-list" id="ux-history-list"></div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Drag & Drop Amiga Workbench Overlay -->
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-box bevel-panel">
+      <h3>AMIGADOS DF0: DROP-IMPORT</h3>
+      <p>Lasse SunTronic <code>.src</code>-Module und <code>instr/</code>-Samples hier fallen, um sie sofort abzuspielen.</p>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcuts-modal" hidden>
+    <div class="modal-window bevel-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+      <div class="modal-head">
+        <strong id="shortcuts-title">WORKBENCH TASTATURKÜRZEL</strong>
+        <button type="button" class="amiga-btn btn-xs" id="btn-shortcuts-close">&times;</button>
+      </div>
+      <div class="shortcuts-grid">
+        <div><code>Space</code><span>Play / Pause</span></div>
+        <div><code>&uarr; / &darr; / N / P</code><span>Vorheriger / Nächster Track</span></div>
+        <div><code>&larr; / &rarr;</code><span>Vorspulen / Zurückspulen (&plusmn;5s)</span></div>
+        <div><code>1 – 4</code><span>Kanal CH0–CH3 Mute</span></div>
+        <div><code>Shift + 1 – 4</code><span>Kanal CH0–CH3 Solo</span></div>
+        <div><code>A / B</code><span>A–B Loop Start / Ende setzen</span></div>
+        <div><code>R</code><span>Zufalls-Fund (ungespielt)</span></div>
+        <div><code>U</code><span>SUPER HD 48kHz umschalten</span></div>
+        <div><code>L</code><span>Amiga A500 LED-Filter</span></div>
+        <div><code>F</code><span>Track als Favorit markieren</span></div>
+        <div><code>Shift + Z</code><span>Zen / Visualizer-Vollbild</span></div>
+        <div><code>Z..M ,</code><span>Jam-Keyboard Noten (C-2–C-3)</span></div>
+        <div><code>? / Esc</code><span>Hilfe öffnen / Schließen</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
